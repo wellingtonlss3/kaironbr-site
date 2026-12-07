@@ -90,6 +90,8 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   if (ab) {
     var chave = 'kairon-ab-' + ab.content;
     try {
+      var forcada = /[?&]v=(a|b)\b/.exec(location.search);  // conferir uma variante: ?v=a ou ?v=b
+      if (forcada) localStorage.setItem(chave, forcada[1]);
       variante = localStorage.getItem(chave);
       if (variante !== 'a' && variante !== 'b') { variante = Math.random() < 0.5 ? 'a' : 'b'; localStorage.setItem(chave, variante); }
     } catch (e) { variante = 'a'; }
