@@ -1,5 +1,6 @@
 # Fonte do site
 
-Gerar: python3 _fonte/build.py . 5521980050442
-
-A pasta comeca com _ e o GitHub Pages (com .nojekyll) ainda a publica; nao ha dados sensiveis aqui.
+Gerar de novo: `python3 _fonte/build.py` (a partir da pasta que contém `_fonte` e `src`).
+Medição: preencha ANALYTICS_HOST e ANALYTICS_SITE_ID no build.py.
+Teste A/B ativo: TESTE_AB no build.py. Forçar variante para conferir: kaironbr.com/?v=a ou ?v=b
+EOF

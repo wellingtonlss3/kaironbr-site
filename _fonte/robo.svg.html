@@ -1,0 +1,134 @@
+<svg id="robo" class="robo" viewBox="0 0 600 820" role="img" aria-labelledby="robo-t" preserveAspectRatio="xMidYMax meet">
+<title id="robo-t">Robô da KAIRON que acompanha você com os olhos</title>
+<defs>
+  <radialGradient id="g-casco" cx="34%" cy="22%" r="85%">
+    <stop offset="0" stop-color="#ffffff"/>
+    <stop offset=".45" stop-color="#f1f1f1"/>
+    <stop offset=".78" stop-color="#cfcfcf"/>
+    <stop offset="1" stop-color="#8e8e8e"/>
+  </radialGradient>
+  <radialGradient id="g-vidro" cx="38%" cy="30%" r="80%">
+    <stop offset="0" stop-color="#4a4a4a"/>
+    <stop offset=".35" stop-color="#151515"/>
+    <stop offset=".8" stop-color="#050505"/>
+    <stop offset="1" stop-color="#000000"/>
+  </radialGradient>
+  <linearGradient id="g-reflexo" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity=".85"/>
+    <stop offset=".55" stop-color="#ffffff" stop-opacity=".18"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="g-borda" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+    <stop offset=".7" stop-color="#ffffff" stop-opacity=".0"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity=".35"/>
+  </linearGradient>
+  <linearGradient id="g-pescoco" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#0c0c0c"/>
+    <stop offset=".3" stop-color="#5a5a5a"/>
+    <stop offset=".45" stop-color="#9a9a9a"/>
+    <stop offset=".62" stop-color="#3a3a3a"/>
+    <stop offset="1" stop-color="#0c0c0c"/>
+  </linearGradient>
+  <linearGradient id="g-ombro" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#9a9a9a"/>
+    <stop offset=".22" stop-color="#e6e6e6"/>
+    <stop offset=".42" stop-color="#ffffff"/>
+    <stop offset=".7" stop-color="#e2e2e2"/>
+    <stop offset="1" stop-color="#8a8a8a"/>
+  </linearGradient>
+  <linearGradient id="g-ombro-v" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+    <stop offset=".6" stop-color="#000000" stop-opacity="0"/>
+    <stop offset="1" stop-color="#000000" stop-opacity=".18"/>
+  </linearGradient>
+  <radialGradient id="g-sombra" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#000000" stop-opacity=".55"/>
+    <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="g-orelha" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#2a2a2a"/>
+    <stop offset=".5" stop-color="#8f8f8f"/>
+    <stop offset="1" stop-color="#1a1a1a"/>
+  </linearGradient>
+  <filter id="f-brilho" x="-60%" y="-200%" width="220%" height="500%">
+    <feGaussianBlur stdDeviation="7" result="b1"/>
+    <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b2"/>
+    <feMerge><feMergeNode in="b1"/><feMergeNode in="b1"/><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="f-textura" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/>
+    <feColorMatrix in="n" type="saturate" values="0" result="g"/>
+    <feComponentTransfer in="g" result="t"><feFuncA type="linear" slope=".08"/></feComponentTransfer>
+    <feComposite in="t" in2="SourceGraphic" operator="in" result="tc"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="tc"/></feMerge>
+  </filter>
+  <filter id="f-desfoque" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="14"/></filter>
+  <clipPath id="c-vidro"><path d="M300 150 C392 150 432 210 432 282 C432 362 388 428 300 436 C212 428 168 362 168 282 C168 210 208 150 300 150Z"/></clipPath>
+</defs>
+
+<!-- tronco -->
+<g class="corpo">
+  <path d="M0 820 C8 724 62 664 166 640 C212 630 238 614 250 592 L350 592 C362 614 388 630 434 640 C538 664 592 724 600 820Z" fill="url(#g-ombro)" filter="url(#f-textura)"/>
+  <path d="M0 820 C8 724 62 664 166 640 C212 630 238 614 250 592 L350 592 C362 614 388 630 434 640 C538 664 592 724 600 820Z" fill="url(#g-ombro-v)"/>
+  <path d="M120 820 C130 736 170 686 230 660" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
+  <path d="M480 820 C470 736 430 686 370 660" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
+  <ellipse cx="300" cy="598" rx="70" ry="14" fill="#1a1a1a"/><ellipse cx="300" cy="594" rx="62" ry="10" fill="#3a3a3a"/>
+  <ellipse cx="300" cy="604" rx="96" ry="22" fill="url(#g-sombra)"/>
+  <g class="emblema" fill="none" stroke="#9c9c9c" stroke-width="3" stroke-linecap="round">
+    <path d="M284 712h32M284 768h32M288 712c0 13 24 15 24 28s-24 15-24 28M312 712c0 13-24 15-24 28s24 15 24 28"/>
+  </g>
+</g>
+
+<!-- pescoço -->
+<g class="pescoco">
+  <rect x="244" y="468" width="112" height="128" rx="14" fill="url(#g-pescoco)"/>
+  <g fill="#000000" opacity=".55">
+    <rect x="244" y="498" width="112" height="3"/><rect x="244" y="522" width="112" height="3"/>
+    <rect x="244" y="546" width="112" height="3"/><rect x="244" y="570" width="112" height="3"/>
+  </g>
+  <g fill="#ffffff" opacity=".18">
+    <rect x="244" y="501" width="112" height="1.5"/><rect x="244" y="525" width="112" height="1.5"/>
+    <rect x="244" y="549" width="112" height="1.5"/><rect x="244" y="573" width="112" height="1.5"/>
+  </g>
+</g>
+
+<!-- cabeça -->
+<g class="cabeca">
+  <ellipse cx="300" cy="492" rx="110" ry="22" fill="url(#g-sombra)" filter="url(#f-desfoque)"/>
+  <!-- módulos laterais -->
+  <rect x="122" y="246" width="34" height="110" rx="17" fill="url(#g-orelha)"/>
+  <rect x="444" y="246" width="34" height="110" rx="17" fill="url(#g-orelha)"/>
+  <rect class="led-lateral" x="134" y="270" width="10" height="62" rx="5" fill="#ffffff" opacity=".85" filter="url(#f-brilho)"/>
+  <rect class="led-lateral" x="456" y="270" width="10" height="62" rx="5" fill="#ffffff" opacity=".85" filter="url(#f-brilho)"/>
+  <!-- casco -->
+  <path d="M300 92 C412 92 466 172 466 290 C466 398 420 482 300 494 C180 482 134 398 134 290 C134 172 188 92 300 92Z" fill="url(#g-casco)" filter="url(#f-textura)"/>
+  <path d="M300 92 C412 92 466 172 466 290 C466 398 420 482 300 494 C180 482 134 398 134 290 C134 172 188 92 300 92Z" fill="none" stroke="#8a8a8a" stroke-width="1"/>
+  <path d="M412 140 C452 186 466 240 466 290 C466 360 446 420 404 458" fill="none" stroke="#ffffff" stroke-width="3" opacity=".7"/>
+  <!-- junta do visor -->
+  <path d="M300 142 C398 142 442 206 442 282 C442 368 394 438 300 446 C206 438 158 368 158 282 C158 206 202 142 300 142Z" fill="#2e2e2e"/>
+  <!-- vidro -->
+  <path class="vidro" d="M300 150 C392 150 432 210 432 282 C432 362 388 428 300 436 C212 428 168 362 168 282 C168 210 208 150 300 150Z" fill="url(#g-vidro)"/>
+  <g clip-path="url(#c-vidro)">
+    <path d="M168 400 C230 446 370 446 432 400 L432 440 L168 440Z" fill="url(#g-borda)"/>
+    <!-- olhos -->
+    <g class="olhos">
+      <rect class="olho olho-e" x="222" y="272" width="56" height="16" rx="8" fill="#ffffff" filter="url(#f-brilho)"/>
+      <rect class="olho olho-d" x="322" y="272" width="56" height="16" rx="8" fill="#ffffff" filter="url(#f-brilho)"/>
+    </g>
+    <!-- boca: pontos de fala -->
+    <g class="boca" fill="#ffffff">
+      <circle cx="276" cy="352" r="3.2"/><circle cx="288" cy="352" r="3.2"/><circle cx="300" cy="352" r="3.2"/>
+      <circle cx="312" cy="352" r="3.2"/><circle cx="324" cy="352" r="3.2"/>
+    </g>
+    <!-- reflexos do vidro -->
+    <g class="reflexo">
+      <path d="M196 214 C226 170 290 156 346 166 C300 172 246 196 214 250 C206 238 200 226 196 214Z" fill="url(#g-reflexo)"/>
+      <ellipse cx="380" cy="198" rx="16" ry="7" transform="rotate(28 380 198)" fill="#ffffff" opacity=".35"/>
+    </g>
+  </g>
+  <!-- sensor no topo -->
+  <rect x="284" y="112" width="32" height="8" rx="4" fill="#1c1c1c"/>
+  <rect x="292" y="114" width="16" height="4" rx="2" fill="#6d6d6d"/>
+</g>
+</svg>

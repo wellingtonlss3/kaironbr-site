@@ -1,571 +1,567 @@
 #!/usr/bin/env python3
-"""Gera o site kaironbr.com (home + 3 landings) com SEO e GEO.
-Uso: python3 build.py <pasta_saida> <whatsapp_com_ddi_ex_5521999999999>
-"""
-import json, os, shutil, sys
-from datetime import date
+"""Gera o site kaironbr.com (versão Radar de Licitações). Uso: python3 build.py"""
+import json
+from pathlib import Path
 
-OUT = sys.argv[1]
-WA = sys.argv[2]
-HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = Path(__file__).parent / "src"
 SITE = "https://kaironbr.com"
-TODAY = date.today().isoformat()
-WA_FMT = f"+{WA[:2]} ({WA[2:4]}) {WA[4:-4]}-{WA[-4:]}" if len(WA) >= 12 else WA
+WHATS = "5521980050442"
+WHATS_TXT = "(21) 98005-0442"
+EMAIL = "contato@kaironbr.com"
+HOJE = "2026-12-06"
+CTA = "Testar 7 dias grátis"
 
-LOGO = ("<svg viewBox='0 0 34 34' aria-hidden='true'><rect width='34' height='34' rx='9' fill='#1C1B19'/>"
-        "<path d='M11 9h12M11 25h12M12 9c0 5.5 10 6.5 10 16M22 9c0 5.5-10 6.5-10 16' stroke='#C9A46A' "
-        "stroke-width='1.8' fill='none' stroke-linecap='round'/></svg>")
-WA_ICON = ("<svg viewBox='0 0 32 32' aria-hidden='true'><path fill='#fff' d='M16 3C9 3 3.3 8.6 3.3 15.6c0 2.3.6 4.5 "
-           "1.8 6.4L3 29l7.2-1.9c1.8 1 3.8 1.5 5.8 1.5 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.2c-1.8 0-3.6-.5-5.2-1.4l-.4-.2"
-           "-4.3 1.1 1.1-4.1-.2-.4c-1-1.6-1.6-3.5-1.6-5.4C5.4 9.9 10.2 5.2 16 5.2s10.6 4.7 10.6 10.5S21.8 26.2 16 26.2zm5.8-7.9"
-           "c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.5-.9-.8-1.6-1.8-1.7-2.1-.2-.3"
-           " 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2"
-           " 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6"
-           "-.4z'/></svg>")
+# Medição (Umami auto-hospedado no Ubuntu). Vazio = medição desligada.
+ANALYTICS_HOST = ""          # ex.: "https://stats.kaironbr.com"
+ANALYTICS_SITE_ID = ""       # id do site gerado no painel do Umami
 
-ORG = {
-    "@type": "Organization", "@id": f"{SITE}/#org", "name": "KAIRON",
-    "alternateName": ["KAIRON Bots", "KAIRON Obras", "KAIRON Escala", "Kairon Automação"],
-    "url": f"{SITE}/", "email": "contato@kaironbr.com", "telephone": f"+{WA}",
-    "slogan": "Processos sob controle, no tempo certo.",
-    "description": ("Empresa de engenharia de processos, automação com inteligência artificial e controle de obras "
-                    "para pequenas e médias empresas, condomínios, construtoras e clínicas no Rio de Janeiro e em São Paulo."),
-    "knowsAbout": ["automação de processos", "inteligência artificial para pequenas empresas", "chatbot de WhatsApp",
-                   "automação de planilhas e relatórios", "Power Automate", "Power BI", "Python", "RPA",
-                   "project controls", "cronograma físico-financeiro", "curva S", "medição de obras",
-                   "escala 6x1", "dimensionamento de equipes", "Lean", "Seis Sigma"],
-    "areaServed": [{"@type": "City", "name": "Rio de Janeiro"}, {"@type": "City", "name": "São Paulo"},
-                   {"@type": "Country", "name": "Brasil"}],
-    "contactPoint": {"@type": "ContactPoint", "contactType": "sales", "telephone": f"+{WA}",
-                     "email": "contato@kaironbr.com", "availableLanguage": "pt-BR"},
+# Teste A/B ativo: só um por vez. Cada variante troca o título do topo da home.
+TESTE_AB = {
+    "nome": "titulo-topo",
+    "a": "Radar de licitações",
+    "b": "O edital certo antes do prazo",
 }
+INDEXNOW_KEY = "8f3c1a7e5b2d4f60a9c8e7d6b5a4f3e2"
 
-NAV = [("index", "/", "Início"), ("bots", "/bots", "Bots"), ("obras", "/obras", "Obras"), ("escala", "/escala", "Escala 6x1")]
+_EXT = (" " + ANALYTICS_HOST) if ANALYTICS_HOST else ""
+CSP = (f"default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'{_EXT}; img-src 'self' data:; "
+       f"connect-src {'' if ANALYTICS_HOST else chr(39) + 'none' + chr(39)}{_EXT.strip()}; form-action 'none'; base-uri 'none'; "
+       "object-src 'none'; manifest-src 'self'; upgrade-insecure-requests")
 
+LOGO = ('<svg aria-hidden="true" viewBox="0 0 22 28" fill="none" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="square"><path d="M2 2h18M2 26h18M4 2c0 7 14 8 14 12S4 19 4 26M18 2c0 7-14 8-14 12s14 5 14 12"/></svg>')
 
-def faq_html(items):
-    out = []
-    for i, (q, a) in enumerate(items):
-        out.append(f"<details{' open' if i == 0 else ''}><summary>{q}</summary><p>{a}</p></details>")
-    return "<div class='faq'>" + "".join(out) + "</div>"
+FAVICON = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='#0c0c0c'/>"
+           "<path d='M9 6h14M9 26h14M11 6c0 6 10 7 10 10s-10 4-10 10M21 6c0 6-10 7-10 10s10 4 10 10' "
+           "stroke='#ffffff' stroke-width='2' fill='none'/></svg>")
 
-
-def faq_ld(items):
-    return {"@type": "FAQPage", "mainEntity": [
-        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
-
-
-def final_cta(title, text, options, default=0):
-    opts = "".join(f"<option{' selected' if i == default else ''}>{o}</option>" for i, o in enumerate(options))
-    return f"""
-<section id="diagnostico" style="padding-top:0"><div class="wrap"><div class="final">
-  <div>
-    <p class="kicker">Diagnóstico gratuito</p>
-    <h2>{title}</h2>
-    <p>{text}</p>
-    <div class="alt">Prefere direto? <a href="https://wa.me/{WA}" target="_blank" rel="noopener">WhatsApp {WA_FMT}</a> ou <a href="mailto:contato@kaironbr.com">contato@kaironbr.com</a></div>
-  </div>
-  <form id="diag-form">
-    <div class="form-row">
-      <label>Nome<input name="nome" required autocomplete="name"></label>
-      <label>Empresa ou condomínio<input name="empresa" required autocomplete="organization"></label>
-    </div>
-    <label>Seu WhatsApp<input name="whatsapp" type="tel" autocomplete="tel"></label>
-    <label>Principal desafio<select name="desafio">{opts}</select></label>
-    <label>Conte em poucas linhas<textarea name="msg" rows="3"></textarea></label>
-    <div class="cta-row" style="margin:6px 0 0">
-      <button class="btn btn-light" type="submit" value="wa">Enviar pelo WhatsApp</button>
-      <button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.35)" type="submit" value="email">Enviar por e-mail</button>
-    </div>
-  </form>
-</div></div></section>"""
+ROBO = (Path(__file__).parent / "robo.svg.html").read_text(encoding="utf-8")
+ANALYTICS_TAG = (f'<script defer src="{ANALYTICS_HOST}/script.js" data-website-id="{ANALYTICS_SITE_ID}" '
+                 f'data-domains="kaironbr.com,www.kaironbr.com"></script>') if ANALYTICS_HOST else ""
 
 
-CHALLENGES = ["Automatizar rotinas e relatórios", "Controlar prazo, custo e medições de obra",
-              "Revisar a escala da equipe (6x1)", "Ainda não sei"]
-
-
-PROMO_ATE = "2026-11-30"
-
-
-def promo_bar(slug):
-    if TODAY > PROMO_ATE or slug == "black-friday":
-        return ""
-    return ("<a class='promo' href='/black-friday'><b>Black Friday:</b> Agente SDR de IA no seu WhatsApp, 24h, "
-            "implantação por R$ 920. Só até 30/11 →</a>")
-
-
-def page(slug, title, desc, body, ld_extra, h1_short):
-    canonical = f"{SITE}/" if slug == "index" else f"{SITE}/{slug}"
-    nav = "".join(f"<a href='{href}'{' class=active aria-current=page' if s == slug else ''}>{label}</a>"
-                  for s, href, label in NAV)
-    crumbs = [{"@type": "ListItem", "position": 1, "name": "Início", "item": f"{SITE}/"}]
-    if slug != "index":
-        crumbs.append({"@type": "ListItem", "position": 2, "name": h1_short, "item": canonical})
-    graph = [ORG, {"@type": "WebPage", "@id": canonical + "#page", "url": canonical, "name": title,
-                   "description": desc, "inLanguage": "pt-BR", "isPartOf": {"@id": f"{SITE}/#site"},
-                   "about": {"@id": f"{SITE}/#org"}, "dateModified": TODAY},
-             {"@type": "WebSite", "@id": f"{SITE}/#site", "url": f"{SITE}/", "name": "KAIRON",
-              "inLanguage": "pt-BR", "publisher": {"@id": f"{SITE}/#org"}},
-             {"@type": "BreadcrumbList", "itemListElement": crumbs}] + ld_extra
-    ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=1)
-    csp = ("default-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
-           "img-src 'self' data:; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; "
-           "object-src 'none'; upgrade-insecure-requests")
+def head(titulo, descricao, caminho, extra_ld=None, robots="index, follow, max-snippet:-1, max-image-preview:large"):
+    url = SITE + caminho
+    ld = [ORG]
+    if extra_ld:
+        ld += extra_ld
+    ld_json = json.dumps({"@context": "https://schema.org", "@graph": ld}, ensure_ascii=False, indent=1)
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="{csp}">
+<meta http-equiv="Content-Security-Policy" content="{CSP}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>
-<meta name="description" content="{desc}">
-<link rel="canonical" href="{canonical}">
-<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<title>{titulo}</title>
+<meta name="description" content="{descricao}">
+<link rel="canonical" href="{url}">
+<meta name="robots" content="{robots}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="KAIRON">
-<meta property="og:title" content="{title}">
-<meta property="og:description" content="{desc}">
-<meta property="og:url" content="{canonical}">
-<meta name="theme-color" content="#1C1B19">
+<meta property="og:title" content="{titulo}">
+<meta property="og:description" content="{descricao}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITE}/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="KAIRON Radar de Licitações: editais de obras filtrados para a sua empresa">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="preload" href="/assets/fonts/space-grotesk-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/ab.js"></script>
+{ANALYTICS_TAG}
 <script type="application/ld+json">
-{ld}
+{ld_json}
 </script>
 </head>
-<body data-wa="{WA}">
+<body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
-{promo_bar(slug)}
-<header id="top"><div class="wrap nav">
-  <a href="/" class="brand" aria-label="KAIRON, página inicial">{LOGO}KAIRON</a>
-  <nav class="menu" id="menu" aria-label="Principal">{nav}<a href="#diagnostico" class="btn btn-dark btn-sm">Diagnóstico gratuito</a></nav>
-  <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu">☰</button>
-</div></header>
-<main id="conteudo">
-{body}
-</main>
-<footer><div class="wrap">
-  <div class="foot">
-    <div><a href="/" class="brand" style="margin-bottom:14px;color:var(--ink)">{LOGO}KAIRON</a>
-      <p>Processos sob controle, no tempo certo. Automação, IA e engenharia de processos para pequenas e médias empresas no Rio de Janeiro e em São Paulo.</p></div>
-    <div><h4>Soluções</h4><a href="/bots">KAIRON Bots</a><a href="/obras">KAIRON Obras</a><a href="/escala">KAIRON Escala</a></div>
-    <div><h4>Empresa</h4><a href="/#como-funciona">Método</a><a href="/#duvidas">Dúvidas frequentes</a><a href="#diagnostico">Diagnóstico gratuito</a></div>
-    <div><h4>Contato</h4><a href="https://wa.me/{WA}" target="_blank" rel="noopener">WhatsApp {WA_FMT}</a><a href="mailto:contato@kaironbr.com">contato@kaironbr.com</a><p style="padding-top:4px">Rio de Janeiro e São Paulo</p></div>
-  </div>
-  <div class="legal"><span>© {date.today().year} KAIRON. Todos os direitos reservados.</span><span>kaironbr.com</span></div>
-</div></footer>
-<a class="wa-float" href="https://wa.me/{WA}?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20KAIRON." target="_blank" rel="noopener" aria-label="Falar no WhatsApp">{WA_ICON}</a>
-<script src="/assets/site.js" defer></script>
-</body>
-</html>
 """
 
 
-def icon(path):
-    return f"<div class='ico'><svg viewBox='0 0 24 24'>{path}</svg></div>"
+def topo(atual):
+    itens = [("/#radar", "Radar"), ("/#preco", "Preço"), ("/obras", "Obras"), ("/bots", "Bots")]
+    links = "".join(
+        f'<a href="{h}"{" aria-current=\"page\"" if h == atual else ""}>{n}</a>' for h, n in itens)
+    return f"""<header class="topo">
+<div class="wrap">
+<a class="marca" href="/">{LOGO}KAIRON</a>
+<nav class="nav" aria-label="Principal">{links}<a class="btn" data-acao data-evento="cta_topo" href="/#teste">{CTA}</a></nav>
+</div>
+</header>
+<main id="conteudo">
+"""
 
 
-def hero(eyebrow, h1, lead, primary, secondary, trust, visual):
-    t = "".join(f"<span>{x}</span>" for x in trust)
-    return f"""
-<section class="hero"><div class="wrap hero-grid">
-  <div>
-    <span class="eyebrow">{eyebrow}</span>
-    <h1>{h1}</h1>
-    <p class="lead">{lead}</p>
-    <div class="cta-row"><a href="#diagnostico" class="btn btn-dark">{primary}</a><a href="{secondary[1]}" class="btn btn-ghost">{secondary[0]}</a></div>
-    <div class="trust">{t}</div>
-  </div>
-  <div class="visual">{visual}</div>
+RODAPE = f"""</main>
+<footer class="rodape">
+<div class="wrap">
+<div>
+<a class="marca" href="/">{LOGO}KAIRON</a>
+<p class="nota" style-free>Radar de licitações, automação com IA e controle de obras. Rio de Janeiro e São Paulo, atendimento em todo o Brasil.</p>
+</div>
+<div><p class="rodape-t">Serviços</p><ul><li><a href="/#radar">Radar de Licitações</a></li><li><a href="/obras">KAIRON Obras</a></li><li><a href="/bots">KAIRON Bots</a></li></ul></div>
+<div><p class="rodape-t">Contato</p><ul><li><a data-evento="clique_whatsapp" href="https://wa.me/{WHATS}">WhatsApp {WHATS_TXT}</a></li><li><a href="mailto:{EMAIL}">{EMAIL}</a></li></ul></div>
+<div><p class="rodape-t">Empresa</p><ul><li><a href="/certidoes-licitacao-obras">Certidões para licitação</a></li><li><a href="/#perguntas">Perguntas frequentes</a></li><li><a href="/privacidade">Privacidade</a></li></ul></div>
+<div class="base nota"><span>KAIRON | Processos sob controle, no tempo certo.</span><span>Dados de licitações: Portal Nacional de Contratações Públicas (PNCP).</span></div>
+</div>
+</footer>
+<script src="/assets/site.js" defer></script>
+<script src="/assets/robo.js" defer></script>
+</body>
+</html>
+""".replace(" style-free", "")
+
+ORG = {
+    "@type": "Organization", "@id": SITE + "/#org", "name": "KAIRON",
+    "alternateName": ["KAIRON Radar de Licitações", "KAIRON Obras", "KAIRON Bots", "Kairon Automação"],
+    "url": SITE + "/", "email": EMAIL, "telephone": "+" + WHATS,
+    "logo": SITE + "/assets/favicon.svg",
+    "slogan": "Processos sob controle, no tempo certo.",
+    "areaServed": [{"@type": "State", "name": "Rio de Janeiro"}, {"@type": "State", "name": "São Paulo"},
+                   {"@type": "Country", "name": "Brasil"}],
+    "knowsAbout": ["licitações públicas", "PNCP", "Lei 14.133/2021", "certidões de habilitação",
+                   "automação de processos", "inteligência artificial", "controle de obras"],
+}
+
+
+def ul(itens):
+    return "<ul>" + "".join(f"<li>{i}</li>" for i in itens) + "</ul>"
+
+
+def faq_html(lista):
+    return '<div class="faq">' + "".join(
+        f"<details><summary>{q}</summary><p>{r}</p></details>" for q, r in lista) + "</div>"
+
+
+def faq_ld(lista):
+    return {"@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": r}} for q, r in lista]}
+
+
+def vitrine(h_tag, titulo, lead, extra_id=""):
+    """Robô em destaque de um lado, oferta do Radar do outro."""
+    idattr = f' id="{extra_id}"' if extra_id else ""
+    return f"""<section class="vitrine"{idattr} aria-labelledby="vit-t"><div class="vitrine-grade">
+<div class="vitrine-robo">
+<p class="fala" aria-live="polite"><span class="fala-ponto" aria-hidden="true"></span><span id="robo-fala">Olá. Estou aqui para você.</span></p>
+{ROBO}
+</div>
+<div class="vitrine-oferta">
+<{h_tag} class="display" id="vit-t">{titulo}</{h_tag}>
+<p class="lead">{lead}</p>
+<dl class="oferta">
+<div><dt>Assinatura</dt><dd>R$ 97<small>/mês</small></dd></div>
+<div><dt>Teste</dt><dd>7 dias<small> grátis</small></dd></div>
+<div><dt>Fidelidade</dt><dd>Nenhuma</dd></div>
+</dl>
+<div class="acoes"><a class="btn" data-acao data-evento="cta_vitrine" href="/#teste">{CTA}</a><a class="sub" href="/#como">Ver como funciona</a></div>
+<p class="nota">Sem cartão para começar. Boletim duas vezes por dia no seu e-mail.</p>
+</div>
+</div></section>
+"""
+
+
+EDITAIS = [
+    ("Construção de Unidade de Saúde", "Prefeitura de Socorro, SP", "R$ 3,82 mi", "Propostas até 05/01/2027, 9h"),
+    ("Construção de UBS Porte 2", "Prefeitura de Araraquara, SP", "R$ 3,66 mi", "Propostas até 15/12/2026, 9h"),
+    ("Construção de CRAS, farmácia municipal e anexo", "Prefeitura de Juquiá, SP", "R$ 3,65 mi",
+     "Propostas até 18/12/2026, 14h30"),
+]
+
+FAQ_RADAR = [
+    ("De onde vêm os editais?",
+     "Do Portal Nacional de Contratações Públicas (PNCP), o portal oficial criado pela Lei 14.133/2021 para centralizar as licitações da União, dos estados e dos municípios. Órgãos que ainda publicam só em diário oficial ou em portal próprio podem ficar de fora, e avisamos quando isso acontece no seu segmento."),
+    ("Qual a diferença para as plataformas grandes de licitação?",
+     "As plataformas grandes entregam um buscador para a sua equipe operar. O Radar entrega a triagem pronta: um engenheiro configura os filtros pelo seu tipo de obra, região e porte, e você recebe só os editais que dá para disputar. Sem curso, sem login e sem contrato anual."),
+    ("Atende só construtoras?",
+     "O Radar foi desenhado para obras e serviços de engenharia, onde a KAIRON tem experiência técnica. Fornecedores de outros segmentos podem testar os 7 dias e ver se o filtro funciona para o seu caso."),
+    ("Como funciona o alerta de certidões?",
+     "Você informa as certidões que costuma apresentar na habilitação e as datas de validade. O Radar avisa antes do vencimento, para a empresa não perder uma disputa por documento vencido."),
+    ("Preciso instalar algum programa?",
+     "Não. O boletim chega por e-mail duas vezes por dia, com o link oficial de cada edital."),
+    ("Como cancelo?",
+     "Responda qualquer boletim com a palavra cancelar. Não há fidelidade nem multa."),
+    ("A KAIRON participa da licitação por mim?",
+     "Não. O Radar encontra e filtra os editais. A decisão de participar, a proposta e a habilitação continuam com a sua empresa. Se quiser apoio na documentação, falamos à parte."),
+]
+
+
+def home():
+    editais = "".join(
+        f'<div class="edital"><b>{t}</b><span class="orgao">{o}</span><span class="valor">{val}</span>'
+        f'<span class="prazo">{p}</span></div>' for t, o, val, p in EDITAIS)
+    boletim = f"""<figure class="boletim" aria-label="Exemplo de boletim do Radar de Licitações">
+<div class="boletim-cab"><span>Boletim KAIRON 08:00</span><span>Edificações | SP</span></div>
+<p class="boletim-para">Para: construtora de edifícios (CNAE 4120-4/00). 3 editais abertos no seu perfil hoje.</p>
+{editais}
+<figcaption class="boletim-rodape">Exemplo com editais reais publicados no PNCP em dez/2026. Valores estimados pelos órgãos.</figcaption>
+</figure>"""
+
+    form = f"""<form class="form" id="form-teste" novalidate>
+<div class="campo"><label for="nome">Seu nome</label><input id="nome" type="text" autocomplete="name" maxlength="80" required></div>
+<div class="campo"><label for="empresa">Empresa</label><input id="empresa" type="text" autocomplete="organization" maxlength="120" required></div>
+<div class="campo"><label for="cnpj">CNPJ <small>(opcional, ajuda a configurar pelo CNAE)</small></label><input id="cnpj" type="text" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00"></div>
+<div class="campo"><label for="atividade">O que a empresa executa</label>
+<select id="atividade">
+<option>Construção de edifícios</option>
+<option>Obras de infraestrutura e pavimentação</option>
+<option>Reforma e manutenção predial</option>
+<option>Instalações elétricas e hidráulicas</option>
+<option>Projetos e serviços de engenharia</option>
+<option>Outro segmento</option>
+</select></div>
+<div class="campo cheio"><label for="regiao">Onde quer disputar</label><input id="regiao" type="text" maxlength="160" placeholder="Ex.: RJ e SP, ou Grande Rio e Baixada" required></div>
+<div class="campo"><label for="whats">WhatsApp com DDD</label><input id="whats" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" required></div>
+<div class="campo"><label for="email">E-mail para receber o boletim</label><input id="email" type="email" autocomplete="email" maxlength="120" required></div>
+<div class="campo cheio"><label for="detalhe">Algo que devemos saber <small>(opcional)</small></label><input id="detalhe" type="text" maxlength="600" placeholder="Ex.: só obras acima de R$ 500 mil"></div>
+<label class="aceite" for="aceite"><input id="aceite" type="checkbox" required><span>Autorizo a KAIRON a usar estes dados para configurar o teste e falar comigo sobre ele. Veja a <a href="/privacidade">política de privacidade</a>.</span></label>
+<p class="erro" id="form-erro" role="alert" aria-live="assertive"></p>
+<div class="form-acoes"><button class="btn" data-acao type="submit">{CTA}</button><a class="sub" id="enviar-email" href="mailto:{EMAIL}">Prefiro enviar por e-mail</a></div>
+<p class="nota cheio" id="form-ok" hidden>Abrimos o WhatsApp com seu pedido pronto. É só tocar em enviar. Respondemos no mesmo dia útil.</p>
+</form>"""
+
+    titulo_ab = (f'<span class="ab-a">{TESTE_AB["a"]}</span><span class="ab-b">{TESTE_AB["b"]}</span>'
+                 if TESTE_AB else "Radar de licitações")
+    corpo = vitrine("h1", titulo_ab, "Editais de obras do Portal Nacional de Contratações Públicas, filtrados pelo seu tipo de obra e pela sua região. O robô lê tudo e entrega no seu e-mail só o que você consegue disputar.", "radar") + f"""
+<section class="doc" aria-labelledby="doc-t"><div class="wrap">
+<div class="doc-texto">
+<h2 class="display-m" id="doc-t">Grande demais para procurar à mão.</h2>
+<p class="lead cinza">Todo dia saem centenas de editais no país. A maioria não serve para a sua empresa, e os que servem somem no meio dos outros. O Radar faz a triagem por você.</p>
+</div>
+<div>
+<ul class="trilho">
+<li><span>Valor homologado em contratações públicas no PNCP em 2025</span><b>R$ 1,1 tri</b></li>
+<li><span>Contratações homologadas no ano</span><b>1,05 mi</b></li>
+<li><span>Valor que ficou com micro e pequenas empresas</span><b>R$ 275 bi</b></li>
+<li><span>Boletins do Radar por dia, com os editais do seu perfil</span><b>2</b></li>
+</ul>
+<p class="nota fonte">Fonte dos três primeiros números: Painel PNCP em Números, Ministério da Gestão, consultado em jun/2026.</p>
+</div>
+</div></section>
+
+<section class="secao" id="como" aria-labelledby="como-t"><div class="wrap">
+<div class="secao-cab"><h2 class="display-m" id="como-t">Como funciona</h2>
+<p class="lead cinza">Configuração feita por engenheiro, não por formulário genérico. Em um dia útil o primeiro boletim chega.</p></div>
+<ol class="passos">
+<li><b>Você conta o que executa</b><span>Tipo de obra, região, porte e CNPJ. Com o CNAE, o filtro já nasce certo.</span></li>
+<li><b>O robô lê o PNCP</b><span>Duas vezes por dia, todos os editais novos e as alterações dos que você acompanha.</span></li>
+<li><b>A triagem descarta o resto</b><span>Fica só o que tem objeto, valor, prazo e local compatíveis com a sua empresa.</span></li>
+<li><b>Você decide o que disputar</b><span>Boletim com valor, prazo, órgão e link oficial. E alerta antes de uma certidão vencer.</span></li>
+</ol>
+</div></section>
+
+<section class="secao" aria-labelledby="rec-t"><div class="wrap">
+<div class="secao-cab"><h2 class="display-m" id="rec-t">O que chega no seu e-mail</h2></div>
+<div class="email-grade">
+{boletim}
+<div class="lista lista-1">
+<div><b>Objeto da obra</b><span>Resumo em uma linha do que o órgão quer contratar.</span></div>
+<div><b>Valor estimado</b><span>O valor de referência publicado pelo órgão.</span></div>
+<div><b>Prazo da proposta</b><span>Data e hora limite, para você saber se ainda dá tempo.</span></div>
+<div><b>Órgão e local</b><span>Prefeitura, estado ou autarquia, e a cidade da obra.</span></div>
+<div><b>Link oficial</b><span>Direto para o edital no PNCP, sem cadastro em site de terceiros.</span></div>
+<div><b>Alerta de certidões</b><span>Aviso antes do vencimento das certidões que a habilitação exige.</span></div>
+</div>
+</div>
+</div></section>
+
+<section class="secao preco" id="preco" aria-labelledby="preco-t"><div class="wrap">
+<div class="secao-cab"><h2 class="display-m" id="preco-t">Um plano. Sem letra miúda.</h2>
+<p class="conta">Uma obra de R$ 3,6 milhões, como as do boletim de exemplo, paga mais de 3 mil anos de assinatura.</p></div>
+<div class="plano">
+<div class="plano-valor"><b>R$ 97</b><span>por mês</span></div>
+<ul>
+<li><span>Boletim 2 vezes por dia</span><span>e-mail</span></li>
+<li><span>Filtro por tipo de obra, região e porte</span><span>configurado por engenheiro</span></li>
+<li><span>Alerta de vencimento de certidões</span><span>incluso</span></li>
+<li><span>Ajuste do filtro sempre que pedir</span><span>incluso</span></li>
+<li><span>Fidelidade</span><span>nenhuma</span></li>
+</ul>
+<a class="btn" data-acao data-evento="cta_preco" href="#teste">{CTA}</a>
+<p class="nota">Os 7 primeiros dias são por nossa conta. Se não servir, é só não continuar.</p>
+</div>
+</div></section>
+
+<section class="form-sec" id="teste" aria-labelledby="teste-t"><div class="wrap">
+<div class="form-lado">
+<h2 class="display-m" id="teste-t">Teste 7 dias, grátis.</h2>
+<p class="lead cinza">Preencha em um minuto. O pedido segue pelo WhatsApp e, no próximo dia útil, você recebe o primeiro boletim com os editais do seu perfil.</p>
+<p class="nota">Prefere conversar antes? <a href="https://wa.me/{WHATS}">WhatsApp {WHATS_TXT}</a> ou <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+</div>
+{form}
+</div></section>
+
+<section class="secao" aria-labelledby="out-t"><div class="wrap">
+<div class="secao-cab"><h2 class="editorial" id="out-t">Ganhou a licitação? A KAIRON também cuida da obra e da rotina.</h2></div>
+<div class="frentes">
+<a class="frente" href="/obras"><h3>KAIRON Obras</h3><p>Controle de prazo e custo para obras de médio porte: cronograma físico-financeiro, curva S, medição e painel semanal com alertas.</p><span class="sub">Ver Obras</span></a>
+<a class="frente" href="/bots"><h3>KAIRON Bots</h3><p>Automação e IA para pequenas e médias empresas: atendimento no WhatsApp, relatórios que se atualizam sozinhos e agentes para rotinas internas.</p><span class="sub">Ver Bots</span></a>
+</div>
+</div></section>
+
+<section class="secao" id="perguntas" aria-labelledby="faq-t"><div class="wrap">
+<div class="secao-cab"><h2 class="display-m" id="faq-t">Perguntas frequentes</h2></div>
+{faq_html(FAQ_RADAR)}
+</div></section>
+"""
+    servico = {
+        "@type": "Service", "@id": SITE + "/#radar", "name": "Radar de Licitações KAIRON",
+        "serviceType": "Monitoramento de licitações públicas",
+        "description": "Boletim duas vezes por dia com editais do PNCP filtrados por tipo de obra, região e porte, e alerta de vencimento de certidões.",
+        "provider": {"@id": SITE + "/#org"}, "areaServed": {"@type": "Country", "name": "Brasil"},
+        "audience": {"@type": "BusinessAudience", "audienceType": "Construtoras e empresas de engenharia"},
+        "offers": {"@type": "Offer", "price": "97.00", "priceCurrency": "BRL",
+                   "priceSpecification": {"@type": "UnitPriceSpecification", "price": "97.00",
+                                          "priceCurrency": "BRL", "unitText": "MONTH"},
+                   "description": "7 dias grátis, sem fidelidade"},
+    }
+    return (head("Radar de Licitações para construtoras | KAIRON",
+                 "Editais de obras do PNCP filtrados pelo seu tipo de obra e região, duas vezes por dia no seu e-mail, com alerta de certidões. R$ 97 por mês, 7 dias grátis.",
+                 "/", [servico, faq_ld(FAQ_RADAR)]) + topo("/#radar") + corpo + RODAPE)
+
+
+def pagina_servico(caminho, titulo, desc, h1, lead, painel, secoes, faq):
+    corpo = f"""<section class="heroi heroi-servico"><div class="wrap">
+{painel}
+<div class="heroi-texto"><h1 class="display">{h1}</h1><p class="lead">{lead}</p>
+<div class="acoes"><a class="btn" href="https://wa.me/{WHATS}?text={{msg}}">Pedir diagnóstico</a><a class="sub" href="#como">Ver como funciona</a></div>
+<p class="nota">Diagnóstico gratuito, resposta em até 5 dias úteis.</p></div>
+</div></section>
+{secoes}
+<section class="secao" aria-labelledby="faq-t"><div class="wrap">
+<div class="secao-cab"><h2 class="display-m" id="faq-t">Perguntas frequentes</h2></div>
+{faq_html(faq)}
+</div></section>
+{vitrine("h2", "Também vende para o governo?", "O Radar de Licitações da KAIRON lê o PNCP duas vezes por dia e manda no seu e-mail só as obras do seu tipo e da sua região.")}
+"""
+    return head(titulo, desc, caminho, [faq_ld(faq)]) + topo(caminho) + corpo + RODAPE
+
+
+def lista_html(pares):
+    return '<div class="lista">' + "".join(f"<div><b>{a}</b><span>{b}</span></div>" for a, b in pares) + "</div>"
+
+
+def passos_html(pares):
+    return '<ol class="passos">' + "".join(f"<li><b>{a}</b><span>{b}</span></li>" for a, b in pares) + "</ol>"
+
+
+def obras():
+    painel = """<figure class="boletim" aria-label="Exemplo de painel de controle de obra">
+<div class="boletim-cab"><span>Curva S semana 12</span><span>Planejado x real</span></div>
+<svg viewBox="0 0 320 210" role="img" aria-label="Curva S de exemplo: o executado fica abaixo do planejado e gera alerta">
+<line x1="20" y1="190" x2="310" y2="190" stroke="#6d6d6d" stroke-width="1"/>
+<line x1="20" y1="100" x2="310" y2="100" stroke="#6d6d6d" stroke-width="1"/>
+<path d="M20 188 C80 186 115 168 160 118 S250 26 306 18" fill="none" stroke="#cecece" stroke-width="2" stroke-dasharray="6 6"/>
+<path d="M20 188 C80 187 120 175 170 140 S205 126 218 124" fill="none" stroke="#ffffff" stroke-width="3"/>
+<circle cx="218" cy="124" r="7" fill="#000000" stroke="#ffffff" stroke-width="2"/>
+</svg>
+<div class="edital"><b>Alerta: desvio de 9% no avanço físico</b><span class="orgao">Etapa estrutura, bloco B</span><span class="valor">-9%</span><span class="prazo">Tolerância definida: 5%</span></div>
+<figcaption class="boletim-rodape">Painel de exemplo. A linha tracejada é o planejado; a contínua, o executado.</figcaption>
+</figure>"""
+    secoes = f"""<section class="doc"><div class="wrap">
+<div class="doc-texto"><h2 class="display-m">O atraso não aparece de repente.</h2>
+<p class="lead cinza">Ele se acumula quando o físico está numa planilha, o financeiro em outra e a medição chega semanas depois.</p></div>
+{lista_html([("Cronograma esquecido", "Feito para aprovar a obra e não atualizado depois."), ("Medição solta", "Avanço medido à mão, sem ligação com o orçamento."), ("Custo sem alerta", "O estouro só aparece no fechamento do mês."), ("Empreiteiro sem conferência", "Pagamento sem checar o que foi executado.")]).replace('class="lista"', 'class="lista lista-1"')}
+</div></section>
+<section class="secao" id="como"><div class="wrap">
+<div class="secao-cab"><h2 class="display-m">Como funciona</h2><p class="lead cinza">Você mantém a engenharia de campo. A KAIRON cuida do controle e entrega o relatório pronto para a diretoria ou o cliente final.</p></div>
+{passos_html([("Diagnóstico", "Você envia cronograma e orçamento. Devolvemos os riscos de prazo e custo."), ("Setup", "EAP, linha de base, curva S, critérios de medição e painel."), ("Acompanhamento", "Medição, atualização e relatório toda semana, com alertas de desvio."), ("Encerramento", "Histórico de prazo e custo e lições para a próxima obra.")])}
+</div></section>
+<section class="secao"><div class="wrap">
+<div class="secao-cab"><h2 class="editorial">O que você recebe</h2></div>
+{lista_html([("Cronograma físico-financeiro", "Atividades, caminho crítico e desembolso por mês."), ("Curva S planejado x real", "O avanço da obra numa imagem, toda semana."), ("Boletim de medição", "Base para pagar empreiteiros pelo que foi executado."), ("Painel em Power BI", "Prazo, custo e avanço no celular."), ("Alertas de desvio", "Aviso quando prazo ou custo saem da tolerância."), ("Matriz de riscos", "Riscos priorizados, com responsável e resposta.")])}
 </div></section>"""
+    faq = [("Preciso comprar algum software?", "Não. Trabalhamos com Excel, MS Project e Power BI. Se a obra já usa um sistema de gestão, integramos com ele."),
+           ("A obra já começou. Ainda dá tempo?", "Sim. Reconstruímos a linha de base a partir do que já foi executado e controlamos dali em diante."),
+           ("Atendem fora do Rio de Janeiro?", "O foco é RJ e SP. Obras em outras cidades são avaliadas caso a caso, com controle à distância."),
+           ("Para quem é?", "Construtoras pequenas e médias, incorporadoras com obras em paralelo, retrofit, reformas comerciais e condomínios em obra.")]
+    html = pagina_servico("/obras", "Controle de obras no RJ e SP | KAIRON Obras",
+                          "Project controls para obras de médio porte: cronograma físico-financeiro, medição, curva S, controle de custo e painel semanal com alertas.",
+                          "Obra no prazo, com números toda semana.",
+                          "A KAIRON monta e opera o controle da sua obra: cronograma, medição, custo e riscos num painel único. Você decide enquanto o atraso ainda é pequeno.",
+                          painel, secoes, faq)
+    return html.replace("{msg}", "Ol%C3%A1%2C%20KAIRON.%20Quero%20um%20diagn%C3%B3stico%20da%20minha%20obra.")
 
 
-def notes(items):
-    return "".join(f"<div class='note'><div class='top'><span>{a}</span><span>{b}</span></div><b>{c}</b><small>{d}</small></div>"
-                   for a, b, c, d in items)
+def bots():
+    painel = """<figure class="boletim" aria-label="Exemplo de atendimento automático no WhatsApp">
+<div class="boletim-cab"><span>WhatsApp da empresa</span><span>Atendimento 24h</span></div>
+<div class="edital"><b>Cliente: quero remarcar meu horário</b><span class="orgao">Mensagem recebida às 22h14</span><span class="valor">22:14</span><span class="prazo">Fora do expediente</span></div>
+<div class="edital"><b>Robô: mostra os horários livres e confirma</b><span class="orgao">Agenda e planilha atualizadas</span><span class="valor">22:15</span><span class="prazo">Sem ninguém digitar</span></div>
+<div class="edital"><b>Equipe: recebe só o que precisa de decisão</b><span class="orgao">Resumo no início do expediente</span><span class="valor">08:00</span><span class="prazo">1 caso para análise</span></div>
+<figcaption class="boletim-rodape">Fluxo de exemplo. Cada automação é desenhada para a rotina da empresa.</figcaption>
+</figure>"""
+    secoes = f"""<section class="doc"><div class="wrap">
+<div class="doc-texto"><h2 class="display-m">Reconhece estas cenas?</h2><p class="lead cinza">Trabalho repetitivo que ocupa gente boa o dia inteiro.</p></div>
+{lista_html([("A mesma pergunta o dia todo", "Respondida à mão no WhatsApp, uma por uma."), ("O relatório de toda semana", "Montado do zero, copiando números de vários lugares."), ("Dados digitados duas vezes", "Do sistema para a planilha e da planilha para o e-mail."), ("Documentos conferidos um a um", "Com risco de erro e muito tempo gasto.")])}
+</div></section>
+<section class="secao"><div class="wrap">
+<div class="secao-cab"><h2 class="editorial">O que automatizamos</h2></div>
+{lista_html([("Atendimento", "Triagem, respostas frequentes, agendamento e confirmação no WhatsApp e no e-mail."), ("Planilhas e relatórios", "Painéis em Power BI e planilhas que se atualizam a partir das suas fontes."), ("Documentos", "Leitura, classificação e conferência com IA, com revisão humana onde importa."), ("Agentes de IA", "Assistentes que executam rotinas internas e avisam a equipe quando algo precisa de atenção.")])}
+</div></section>
+<section class="secao" id="como"><div class="wrap">
+<div class="secao-cab"><h2 class="display-m">Como funciona</h2></div>
+{passos_html([("Mapeamento", "Listamos as rotinas e medimos quanto tempo cada uma consome."), ("Protótipo", "Você vê a primeira automação funcionando em cerca de 5 dias."), ("Implantação", "Ajustamos, treinamos a equipe e documentamos o fluxo."), ("Suporte", "Monitoramos e evoluímos as automações todo mês.")])}
+</div></section>"""
+    faq = [("Preciso trocar de sistema?", "Não. Conectamos o que você já usa: WhatsApp, e-mail, planilhas, Google ou Microsoft."),
+           ("E se a automação errar?", "Toda automação tem pontos de revisão humana e alertas. Decisões importantes continuam com a sua equipe."),
+           ("Meus dados ficam seguros?", "Os dados ficam nas suas contas e ferramentas. Seguimos a LGPD e acessamos só o necessário.")]
+    html = pagina_servico("/bots", "Automação e IA para PMEs | KAIRON Bots",
+                          "Automação de atendimento no WhatsApp, planilhas, relatórios e documentos com IA, usando as ferramentas que a empresa já tem.",
+                          "O repetitivo fica com os robôs.",
+                          "A KAIRON automatiza atendimento, planilhas, documentos e relatórios com as ferramentas que sua empresa já usa. Sem software caro e sem custo fixo alto.",
+                          painel, secoes, faq)
+    return html.replace("{msg}", "Ol%C3%A1%2C%20KAIRON.%20Quero%20mapear%20rotinas%20para%20automatizar.")
 
 
-def head(kicker, h2, p=""):
-    return f"<div class='head'><p class='kicker'>{kicker}</p><h2>{h2}</h2>{f'<p>{p}</p>' if p else ''}</div>"
+def privacidade():
+    corpo = f"""<section class="secao"><div class="wrap texto">
+<h1 class="display-m">Privacidade</h1>
+<p>Esta página explica como a KAIRON trata os dados que você informa no site, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+<h2>Quais dados</h2><p>Nome, empresa, CNPJ (opcional), atividade, região de interesse, WhatsApp e e-mail, informados por você no formulário.</p>
+<h2>Para quê</h2><p>Configurar o teste e a assinatura do Radar de Licitações, enviar os boletins e falar com você sobre o serviço. Não vendemos nem compartilhamos seus dados com terceiros para fins de marketing.</p>
+<h2>Como o site trata os dados</h2><p>Este site não grava nada. Ao enviar o formulário, o seu próprio WhatsApp ou e-mail abre com a mensagem pronta, e os dados só chegam à KAIRON quando você envia. O site não usa cookies, rastreadores ou fontes de terceiros.</p>
+<h2>Por quanto tempo</h2><p>Enquanto houver relação comercial ou interesse no serviço. Se você não assinar após o teste, apagamos os dados em até 90 dias.</p>
+<h2>Seus direitos</h2><p>Você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>. Para parar de receber boletins, responda qualquer um deles com a palavra cancelar.</p>
+<h2>Dados públicos de licitações</h2><p>Os editais exibidos no Radar vêm do Portal Nacional de Contratações Públicas (PNCP), base pública oficial.</p>
+<p class="nota">Atualizado em 06/12/2026.</p>
+</div></section>"""
+    return head("Privacidade | KAIRON", "Como a KAIRON trata os dados informados no site, conforme a LGPD.", "/privacidade") + topo("") + corpo + RODAPE.replace('<script src="/assets/robo.js" defer></script>\n', "")
 
 
-def steps(items, cols):
-    s = "".join(f"<div class='step'><span class='n'>{i+1:02d}</span><h3>{h}</h3><p>{p}</p></div>" for i, (h, p) in enumerate(items))
-    return f"<div class='grid g{cols}'>{s}</div>"
-
-
-def tiles(items, cols):
-    return f"<div class='grid g{cols}'>" + "".join(f"<div class='tile'><h3>{h}</h3><p>{p}</p></div>" for h, p in items) + "</div>"
-
-
-def pains(items):
-    return "<div class='pains'>" + "".join(f"<div class='pain'><span class='dot'></span><div><b>{h}</b>{p}</div></div>" for h, p in items) + "</div>"
-
-
-def prices(items):
-    out = []
-    for name, sub, bullets, cta, featured in items:
-        lis = "".join(f"<li>{b}</li>" for b in bullets)
-        out.append(f"<div class='price{' featured' if featured else ''}'>{'<span class=badge>Recomendado</span>' if featured else ''}"
-                   f"<h3>{name}</h3><p class='val'>{sub}</p><ul>{lis}</ul>"
-                   f"<a href='#diagnostico' class='btn {'btn-dark' if featured else 'btn-ghost'}'>{cta}</a></div>")
-    return "<div class='grid g3'>" + "".join(out) + "</div>"
-
-
-def service_ld(name, desc, url, catalog):
-    return {"@type": "Service", "name": name, "description": desc, "url": url, "provider": {"@id": f"{SITE}/#org"},
-            "areaServed": ["Rio de Janeiro", "São Paulo", "Brasil"],
-            "hasOfferCatalog": {"@type": "OfferCatalog", "name": name,
-                                "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": c}} for c in catalog]}}
-
-
-# ---------------------------------------------------------------- HOME
-home_faq = [
-    ("O que a KAIRON faz?", "A KAIRON mede, automatiza e controla processos de pequenas e médias empresas no Rio de Janeiro e em São Paulo. Atua em três frentes: automação com IA (atendimento no WhatsApp, planilhas e relatórios), controle de prazo e custo de obras de médio porte e estudo de impacto do fim da escala 6x1."),
-    ("Preciso comprar um software novo?", "Não. A KAIRON trabalha com as ferramentas que a empresa já usa, como WhatsApp, Excel, Google Planilhas, Microsoft 365, Power BI e e-mail. O objetivo é automatizar sem custo fixo alto."),
-    ("Quanto custa?", "Depende do escopo. O primeiro passo é um diagnóstico gratuito. Depois a KAIRON envia uma proposta com preço fechado, prazo e o ganho estimado em horas ou em reais."),
-    ("Onde a KAIRON atende?", "Rio de Janeiro e São Paulo, presencial ou remoto. Projetos de automação podem ser feitos 100% online para empresas de todo o Brasil."),
-    ("O que é o estudo de impacto da escala 6x1?", "É uma análise que calcula quantas pessoas a operação precisa em cada cenário de escala (6x1, 5x2, 12x36), o custo mensal de cada cenário e um plano de transição. Atende condomínios, clínicas e comércio com equipes por turno."),
-    ("Quanto tempo leva para ver resultado?", "O diagnóstico gratuito é entregue em até 5 dias úteis. A primeira automação costuma rodar em protótipo em cerca de 5 dias após o início do projeto."),
-    ("Meus dados ficam seguros?", "Sim. As automações rodam nas contas da própria empresa, com acesso mínimo necessário e de acordo com a LGPD. Nenhum dado é vendido ou compartilhado."),
+FAQ_CERT = [
+    ("Quais grupos de documentos a Lei 14.133 pede na habilitação?",
+     "Quatro grupos, definidos no art. 62: habilitação jurídica, técnica, fiscal, social e trabalhista, e econômico-financeira. O edital de cada licitação diz quais documentos de cada grupo serão exigidos."),
+    ("Os documentos fiscais são cobrados de todos os licitantes?",
+     "Não. Pelo art. 63, inciso III, a regularidade fiscal é exigida depois do julgamento das propostas e apenas do licitante mais bem classificado."),
+    ("Por quanto tempo vale a CNDT?",
+     "A Certidão Negativa de Débitos Trabalhistas vale 180 dias a partir da emissão. As demais certidões têm prazos próprios, impressos no documento."),
+    ("O que muda para obras de engenharia?",
+     "Além das certidões fiscais e trabalhistas, a qualificação técnica costuma pedir registro da empresa e do responsável técnico no conselho profissional (CREA ou CAU) e atestados de obras semelhantes, conforme o art. 67 e o edital."),
 ]
-home_body = hero(
-    "Automação, IA e engenharia de processos no RJ e SP",
-    "Processos sob controle, <em>no tempo certo.</em>",
-    "Automatizamos atendimento, planilhas e relatórios com IA, controlamos prazo e custo de obras e calculamos o impacto da escala 6x1. Com as ferramentas que sua empresa já usa e sem custo fixo alto.",
-    "Fazer diagnóstico gratuito", ("Ver soluções", "#solucoes"),
-    ["Resposta em até 5 dias úteis", "Sem software caro", "Método de grandes projetos"],
-    notes([("Hoje · KAIRON Bots", "08:02", "Relatório semanal enviado", "Gerado da planilha, sem ninguém copiar e colar."),
-           ("Hoje · WhatsApp", "09:15", "Cliente remarcou o horário", "Agenda atualizada e confirmação enviada."),
-           ("Hoje · KAIRON Obras", "11:40", "Alerta: etapa 3 fora da tolerância", "Curva S atualizada no painel."),
-           ("Equipe", "agora", "Só o que precisa de decisão humana", "O repetitivo já foi resolvido.")]))
-home_body += f"""
-<section class="soft"><div class="wrap">
-  {head("Por que automatizar", "Sua equipe no que importa. O repetitivo fica com os robôs.")}
-  <div class="grid g3">
-    <div class="benefit">{icon("<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>")}<h3>Horas de volta</h3><p>Respostas, conferências e relatórios que hoje tomam o dia passam a rodar sozinhos.</p></div>
-    <div class="benefit">{icon("<path d='M4 17l6-6 4 4 6-6'/><path d='M14 9h6v6'/>")}<h3>Custo sob controle</h3><p>Sem licença cara nem contratação extra. Usamos o que você já paga.</p></div>
-    <div class="benefit">{icon("<rect x='4' y='4' width='16' height='16' rx='3'/><path d='M8 15v-3M12 15V9M16 15v-5'/>")}<h3>Decisão com dados</h3><p>Painel semanal com indicadores e alertas antes que o problema apareça.</p></div>
-  </div>
-</div></section>
-<section id="solucoes"><div class="wrap">
-  {head("Soluções", "Três frentes, um mesmo método de engenharia.", "Comece pela que dói mais. As outras se conectam depois.")}
-  <div class="grid g3">
-    <article class="card"><p class="tag">KAIRON Bots</p><h3>Automação e IA para pequenas e médias empresas</h3><p class="for">Para quem vive de tarefas repetitivas e planilhas espalhadas.</p>
-      <ul><li>Atendimento e triagem no WhatsApp</li><li>Planilhas e relatórios que se atualizam sozinhos</li><li>Agentes de IA para rotinas internas</li></ul><a href="/bots" class="link">Conhecer o KAIRON Bots →</a></article>
-    <article class="card"><p class="tag">KAIRON Obras</p><h3>Controle de prazo e custo para obras de médio porte</h3><p class="for">Para construtoras, incorporadoras e condomínios em reforma.</p>
-      <ul><li>Cronograma físico-financeiro e curva S</li><li>Boletins de medição e controle de custos</li><li>Painel semanal com alertas de desvio</li></ul><a href="/obras" class="link">Conhecer o KAIRON Obras →</a></article>
-    <article class="card"><p class="tag">KAIRON Escala</p><h3>Estudo de impacto do fim da escala 6x1</h3><p class="for">Para condomínios, clínicas e comércio com equipes por turno.</p>
-      <ul><li>Dimensionamento de postos de trabalho</li><li>Custo mensal por cenário de escala</li><li>Plano de transição com parceiros jurídico e contábil</li></ul><a href="/escala" class="link">Conhecer o KAIRON Escala →</a></article>
-  </div>
-</div></section>
-<section id="como-funciona" class="soft"><div class="wrap">
-  {head("Como funciona", "Medir, automatizar, controlar.", "Kairós, em grego, é o tempo oportuno. Nosso trabalho é fazer você decidir antes do problema.")}
-  {steps([("Medir", "Mapeamos como o trabalho acontece hoje: tempos, custos, prazos e gargalos."), ("Automatizar", "Eliminamos tarefas repetitivas e conectamos planilhas e sistemas que não conversam."), ("Controlar", "Entregamos um painel com indicadores e alertas para acompanhar toda semana.")], 3)}
-</div></section>
-<section id="para-quem"><div class="wrap">
-  {head("Para quem", "Feito para operações reais, não para apresentação.")}
-  {tiles([("Condomínios", "Dimensionamento da portaria, automação da administração e controle da reforma da fachada."), ("Construtoras", "Controle físico-financeiro, relatórios automáticos para o cliente e planejamento das próximas obras."), ("Clínicas", "Escala da recepção, agendamento e confirmação automática, painel de ocupação da agenda."), ("Comércio e serviços", "Atendimento no WhatsApp, controle em planilha e relatórios de vendas automáticos.")], 4)}
-</div></section>
-<section class="soft"><div class="wrap split">
-  {head("Quem está por trás", "Rigor de grandes projetos, no tamanho da sua empresa.", "Equipe com formação em engenharia de produção e civil, experiência em planejamento de projetos de grande porte e em transformação digital no setor público.")}
-  <ul class="checks"><li><b>Automação premiada</b> no atendimento ao cidadão no setor público</li><li><b>Planejamento de grande porte</b>: cronograma e custo em projetos complexos</li><li><b>Lean e Seis Sigma</b>: medir antes de mudar</li><li><b>Implantação com as pessoas</b>: a automação tira o repetitivo, não o emprego</li></ul>
-</div></section>
-<section id="duvidas"><div class="wrap">{head("Dúvidas frequentes", "Antes de conversar.")}{faq_html(home_faq)}</div></section>
-{final_cta("Descubra onde sua operação perde tempo e dinheiro.", "Em até 5 dias úteis você recebe um resumo das oportunidades de maior retorno, seja qual for a frente. Sem compromisso.", CHALLENGES)}"""
-home_ld = [faq_ld(home_faq),
-           {"@type": "ProfessionalService", "@id": f"{SITE}/#service", "name": "KAIRON", "url": f"{SITE}/",
-            "email": "contato@kaironbr.com", "telephone": f"+{WA}", "priceRange": "$$",
-            "parentOrganization": {"@id": f"{SITE}/#org"},
-            "address": {"@type": "PostalAddress", "addressLocality": "Rio de Janeiro", "addressRegion": "RJ", "addressCountry": "BR"},
-            "areaServed": ["Rio de Janeiro", "São Paulo"],
-            "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": n, "url": f"{SITE}/{u}"}}
-                           for n, u in [("KAIRON Bots: automação e IA para PMEs", "bots"), ("KAIRON Obras: project controls para obras", "obras"), ("KAIRON Escala: estudo de impacto da escala 6x1", "escala")]]
-                          + [{"@type": "Offer", "price": "0", "priceCurrency": "BRL", "itemOffered": {"@type": "Service", "name": "Diagnóstico gratuito"}}]}]
-
-# ---------------------------------------------------------------- BOTS
-bots_faq = [
-    ("Preciso trocar de sistema?", "Não. A KAIRON conecta o que você já usa: WhatsApp, e-mail, planilhas, Google ou Microsoft 365."),
-    ("E se a automação errar?", "Toda automação tem pontos de revisão humana e alertas. Decisões importantes continuam com a sua equipe."),
-    ("Meus dados ficam seguros?", "Os dados ficam nas suas contas e ferramentas. A KAIRON segue a LGPD e acessa só o necessário."),
-    ("Quanto tempo leva?", "Você vê a primeira automação funcionando em protótipo em cerca de 5 dias. Depois vêm ajustes, treinamento e documentação."),
-    ("Que tipo de empresa atendem?", "Pequenas e médias empresas de serviço, clínicas, condomínios, administradoras, escritórios e comércio, no Rio de Janeiro, em São Paulo ou remotamente."),
-]
-bots_body = hero(
-    "KAIRON Bots · Automação e IA para pequenas e médias empresas",
-    "Sua equipe no que importa. <em>O repetitivo fica com os robôs.</em>",
-    "Automatizamos atendimento no WhatsApp, planilhas, documentos e relatórios com as ferramentas que sua empresa já usa. Sem software caro e sem custo fixo alto.",
-    "Mapear minhas rotinas", ("O que automatizamos", "#automatizamos"),
-    ["Mapeamento inicial gratuito", "Protótipo em cerca de 5 dias", "Revisão humana onde importa"],
-    notes([("WhatsApp · Cliente", "09:12", "Quero remarcar meu horário", "Mensagem recebida às 21h, fora do expediente."),
-           ("Robô KAIRON", "09:12", "Mostra horários livres e confirma", "Sem fila, sem atendente."),
-           ("Agenda e planilha", "09:13", "Atualizadas sozinhas", "Confirmação enviada ao cliente."),
-           ("Equipe", "agora", "Recebe só o que precisa de decisão", "O resto já foi resolvido.")]))
-bots_body += f"""
-<section class="soft"><div class="wrap">
-  {head("Reconhece alguma destas cenas?", "O dia some em tarefas que uma máquina faria melhor.")}
-  {pains([("Mesmas perguntas, o dia todo", "Horário, preço, endereço, segunda via. Respondidos um a um no WhatsApp."), ("Relatório montado à mão", "Toda semana alguém copia, cola e formata a mesma planilha."), ("Dados digitados duas vezes", "Do sistema para a planilha, da planilha para o e-mail."), ("Documentos conferidos um a um", "Notas, contratos e comprovantes revisados no olho, com risco de erro.")])}
-</div></section>
-<section id="automatizamos"><div class="wrap">
-  {head("O que automatizamos", "Quatro frentes, sempre com as suas ferramentas.")}
-  <div class="grid g4">
-    <div class="tile">{icon("<path d='M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z'/>")}<h3>Atendimento</h3><p>Triagem, respostas frequentes, agendamento e confirmação no WhatsApp e no e-mail.</p></div>
-    <div class="tile">{icon("<rect x='4' y='4' width='16' height='16' rx='3'/><path d='M8 15v-3M12 15V9M16 15v-5'/>")}<h3>Planilhas e relatórios</h3><p>Painéis em Power BI e planilhas que se atualizam sozinhas a partir das suas fontes.</p></div>
-    <div class="tile">{icon("<path d='M7 3h7l5 5v13H7z'/><path d='M14 3v5h5M10 13h6M10 17h6'/>")}<h3>Documentos</h3><p>Leitura, classificação e conferência de documentos com IA, com revisão humana onde importa.</p></div>
-    <div class="tile">{icon("<rect x='5' y='8' width='14' height='11' rx='3'/><path d='M12 4v4M9 13h.01M15 13h.01'/>")}<h3>Agentes de IA</h3><p>Assistentes que executam rotinas internas e avisam a equipe quando algo precisa de atenção.</p></div>
-  </div>
-</div></section>
-<section class="soft"><div class="wrap">
-  {head("Como funciona", "Do mapeamento ao suporte, em quatro passos.")}
-  {steps([("Mapeamento", "Listamos as rotinas e medimos quanto tempo cada uma consome."), ("Protótipo", "Você vê a primeira automação funcionando em cerca de 5 dias."), ("Implantação", "Ajustamos, treinamos a equipe e documentamos o fluxo."), ("Suporte", "Monitoramos e evoluímos as automações todo mês.")], 4)}
-</div></section>
-<section id="pacotes"><div class="wrap">
-  {head("Pacotes", "Comece por uma rotina. Cresça quando fizer sentido.", "Preço fechado depois do mapeamento gratuito.")}
-  {prices([("Automação pontual", "Preço fechado sob consulta", ["Uma rotina automatizada de ponta a ponta", "Documentação e treinamento", "30 dias de ajustes"], "Começar por uma rotina", False),
-           ("Pacote de rotinas", "Preço fechado sob consulta", ["Várias rotinas integradas", "Painel de acompanhamento", "Agente de IA para a equipe"], "Solicitar proposta", True),
-           ("Suporte mensal", "Mensalidade sob consulta", ["Monitoramento das automações", "Novas melhorias todo mês", "Atendimento prioritário"], "Falar com a equipe", False)])}
-</div></section>
-<section class="soft"><div class="wrap">{head("Perguntas frequentes", "Antes de automatizar.")}{faq_html(bots_faq)}</div></section>
-<section style="padding-bottom:0"></section>
-{final_cta("Qual rotina toma mais tempo da sua equipe?", "Conte para nós. O mapeamento inicial é gratuito e você recebe as oportunidades de maior retorno em até 5 dias úteis.", CHALLENGES, 0)}"""
-bots_ld = [faq_ld(bots_faq), service_ld("KAIRON Bots", "Automação de atendimento no WhatsApp, planilhas, documentos e relatórios com IA para pequenas e médias empresas, usando as ferramentas que a empresa já usa.", f"{SITE}/bots", ["Automação pontual", "Pacote de rotinas", "Suporte mensal"])]
-
-# ---------------------------------------------------------------- OBRAS
-obras_faq = [
-    ("Preciso comprar algum software?", "Não. A KAIRON trabalha com Excel, MS Project e Power BI. Se a obra já usa um sistema de gestão, integramos com ele."),
-    ("Vocês ficam no canteiro?", "O controle é feito à distância, com visitas de medição conforme o plano contratado."),
-    ("A obra já começou. Ainda dá tempo?", "Sim. Reconstruímos a linha de base a partir do que já foi executado e passamos a controlar dali em diante."),
-    ("Atendem fora do Rio de Janeiro?", "O foco é o Rio de Janeiro. Obras em outras cidades são avaliadas caso a caso."),
-    ("O que é curva S?", "É o gráfico do avanço acumulado da obra ao longo do tempo, comparando o planejado com o realizado. Mostra cedo se a obra está atrasando ou gastando acima do previsto."),
-]
-curva = ("<svg viewBox='0 0 320 170' width='100%' role='img' aria-label='Curva S planejado versus real'>"
-         "<g stroke='#E7E3DC'><line x1='20' y1='150' x2='310' y2='150'/><line x1='20' y1='110' x2='310' y2='110'/>"
-         "<line x1='20' y1='70' x2='310' y2='70'/><line x1='20' y1='30' x2='310' y2='30'/></g>"
-         "<path d='M20 148 C 90 145, 120 120, 160 85 S 250 32, 310 28' fill='none' stroke='#1C1B19' stroke-width='2.5'/>"
-         "<path d='M20 148 C 90 147, 120 132, 160 106 S 190 92, 205 88' fill='none' stroke='#C9A46A' stroke-width='3'/>"
-         "<circle cx='205' cy='88' r='5' fill='#8A5A1F'/></svg>")
-obras_visual = (f"<div class='panel'><div class='ptitle'><b>Curva S · planejado x real</b><span>Semana 18</span></div>{curva}"
-                "<div class='legend'><span><i style='background:#1C1B19'></i>Planejado</span><span><i style='background:#C9A46A'></i>Real</span></div>"
-                "<div class='alert'>Alerta: desvio acima da tolerância na estrutura</div></div>")
-obras_body = hero(
-    "KAIRON Obras · Project controls para obras de médio porte no RJ",
-    "Sua obra no prazo e no orçamento, <em>com números toda semana.</em>",
-    "Montamos e operamos o controle da sua obra: cronograma físico-financeiro, medição, custo e riscos num painel único. Você decide com o atraso ainda pequeno.",
-    "Enviar o cronograma da obra", ("Ver como funciona", "#como-funciona"),
-    ["Raio-x em 5 dias úteis", "Engenharia civil e de produção", "Sem software caro"], obras_visual)
-obras_body += f"""
-<section class="soft"><div class="wrap">
-  {head("O problema", "O atraso não aparece de repente.", "Ele se acumula em silêncio quando o físico está numa planilha, o financeiro em outra e a medição chega semanas depois.")}
-  {pains([("Cronograma esquecido", "Feito para aprovar a obra e não atualizado depois."), ("Medição solta", "Avanço medido à mão, sem ligação com o orçamento."), ("Custo sem alerta", "O estouro só aparece no fechamento do mês."), ("Empreiteiros sem controle", "Pagamento sem conferência do que foi executado.")])}
-</div></section>
-<section><div class="wrap split">
-  {head("A solução", "Um escritório de controle de obra, sem montar um escritório.", "Você mantém a engenharia de campo. Nós cuidamos do controle: atualizamos o cronograma, cruzamos medição e custo e entregamos o painel e o relatório semanal prontos para a diretoria ou para o cliente final.")}
-  <ul class="checks"><li>Método de controle de grandes projetos aplicado à obra média</li><li>Engenharia civil e engenharia de produção na mesma equipe</li><li>Painel que se atualiza com automação, não com retrabalho</li><li>Sem software caro: usamos o que você já tem</li></ul>
-</div></section>
-<section id="como-funciona" class="soft"><div class="wrap">
-  {head("Como funciona", "Do diagnóstico ao encerramento.")}
-  {steps([("Diagnóstico", "Você envia cronograma e orçamento. Devolvemos um raio-x dos riscos de prazo e custo."), ("Setup", "Estruturamos EAP, linha de base, curva S, critérios de medição e o painel."), ("Acompanhamento", "Medição, atualização e relatório toda semana, com alertas de desvio."), ("Entrega", "Relatório de encerramento com o histórico de prazo, custo e lições para a próxima obra.")], 4)}
-</div></section>
-<section><div class="wrap">
-  {head("O que você recebe", "Seis entregas que tiram a obra do escuro.")}
-  {tiles([("Cronograma físico-financeiro", "Atividades, caminho crítico e desembolso previsto por mês."), ("Curva S planejado x real", "O avanço da obra em uma imagem, atualizada toda semana."), ("Boletim de medição", "Base para pagar empreiteiros pelo que foi de fato executado."), ("Painel em Power BI", "Prazo, custo e avanço no celular, sem depender de planilha."), ("Alertas de desvio", "Aviso automático quando prazo ou custo saem da tolerância."), ("Matriz de riscos", "Riscos priorizados, com responsável e plano de resposta.")], 3)}
-</div></section>
-<section id="pacotes" class="soft"><div class="wrap">
-  {head("Pacotes", "Comece pelo diagnóstico.", "O plano mensal é onde o controle gera resultado.")}
-  {prices([("Diagnóstico", "Preço fechado sob consulta", ["Análise do cronograma e do orçamento", "Riscos de prazo e custo priorizados", "Entrega em 5 dias úteis"], "Pedir diagnóstico", False),
-           ("Setup do controle", "Preço fechado sob consulta", ["EAP, linha de base e curva S", "Critérios de medição", "Painel Power BI configurado"], "Solicitar proposta", False),
-           ("Controle mensal", "Mensalidade sob consulta", ["Medição e atualização semanais", "Relatório executivo e alertas", "Reunião quinzenal de análise"], "Falar com a equipe", True)])}
-</div></section>
-<section><div class="wrap">
-  {head("Para quem", "Obras de médio porte que não podem atrasar.")}
-  {tiles([("Construtoras", "Pequenas e médias, com equipe de campo enxuta."), ("Incorporadoras", "Várias obras em paralelo e um painel só."), ("Retrofit e reformas", "Reformas comerciais com prazo curto e cliente exigente."), ("Condomínios", "Obra de fachada, telhado ou áreas comuns, com prestação de contas aos condôminos.")], 4)}
-</div></section>
-<section class="soft"><div class="wrap">{head("Perguntas frequentes", "Antes de enviar o cronograma.")}{faq_html(obras_faq)}</div></section>
-<section style="padding-bottom:0"></section>
-{final_cta("Envie o cronograma da sua obra.", "Devolvemos um raio-x de prazo e custo em até 5 dias úteis.", CHALLENGES, 1)}"""
-obras_ld = [faq_ld(obras_faq), service_ld("KAIRON Obras", "Project controls para obras de médio porte no Rio de Janeiro: cronograma físico-financeiro, curva S, boletins de medição, controle de custos, painel em Power BI e alertas de desvio.", f"{SITE}/obras", ["Diagnóstico de cronograma e orçamento", "Setup do controle", "Controle mensal"])]
-
-# ---------------------------------------------------------------- ESCALA
-escala_faq = [
-    ("A escala 6x1 já acabou?", "Acompanhe o andamento oficial da proposta no Congresso. O estudo prepara você para qualquer desfecho, com cenários calculados antes da decisão."),
-    ("Quais dados vocês precisam?", "A escala atual, o quadro de funcionários por posto e o horário de funcionamento. Dados pessoais não são necessários."),
-    ("Serve para portaria terceirizada?", "Sim. O estudo ajuda a negociar o novo contrato com a empresa prestadora usando números próprios."),
-    ("O estudo substitui orientação jurídica?", "Não. O estudo é técnico e operacional. Quando há mudança de contrato ou acordo coletivo, a KAIRON conecta você a parceiros de contabilidade e advocacia trabalhista."),
-    ("Quanto custa o estudo?", "O estudo inicial é sem custo para síndicos e gestores. Em troca, pedimos um retorno sincero sobre o resultado e, se fizer sentido, uma indicação."),
-]
-escala_visual = ("<div class='panel'><div class='ptitle'><b>Estrutura do estudo</b><span>por posto</span></div><div class='scen'>"
-                 "<div>Cenário atual (6x1)<span>calculado no estudo</span></div>"
-                 "<div>Cenário 5x2<span>calculado no estudo</span></div>"
-                 "<div>Cenário 12x36<span>calculado no estudo</span></div>"
-                 "<div class='best'>Recomendação<span>menor custo com cobertura total</span></div></div></div>")
-escala_body = hero(
-    "KAIRON Escala · Estudo de impacto da escala de trabalho",
-    "Quanto a mudança da escala 6x1 <em>vai custar para você?</em>",
-    "A discussão sobre o fim da escala 6x1 pode mudar quantas pessoas você precisa por posto. Calculamos o impacto antes, para você decidir com números e sem susto.",
-    "Pedir estudo inicial sem custo", ("Ver o que o estudo entrega", "#entregas"),
-    ["Estudo inicial sem custo", "Resultado em 5 dias úteis", "Sem dados pessoais"], escala_visual)
-escala_body += f"""
-<section class="soft"><div class="wrap">
-  {head("Para quem", "Para quem tem equipe em turnos.")}
-  {tiles([("Condomínios", "Portaria, limpeza e zeladoria, com material pronto para levar à assembleia."), ("Clínicas e consultórios", "Recepção e equipe assistencial, sem buracos na agenda de atendimento."), ("Comércio e serviços", "Lojas e operações com abertura aos fins de semana.")], 3)}
-</div></section>
-<section id="entregas"><div class="wrap">
-  {head("O que o estudo entrega", "Seis entregas para decidir com números.")}
-  {tiles([("Mapa dos postos", "Cada posto, horário e cobertura atual, num só quadro."), ("Dimensionamento por cenário", "Quantas pessoas cada escala exige para manter o serviço."), ("Custo mensal comparado", "Folha e encargos estimados lado a lado."), ("Plano de transição", "O caminho recomendado, com prazos e pontos de atenção."), ("Apresentação pronta", "Para assembleia, conselho ou diretoria."), ("Onde automatizar", "Tarefas que podem sair da equipe e reduzir a necessidade de horas.")], 3)}
-</div></section>
-<section class="soft"><div class="wrap">
-  {head("Como funciona", "Quatro passos, sem burocracia.")}
-  {steps([("Envio da escala", "Você manda a escala atual e o quadro de funcionários."), ("Levantamento", "Confirmamos postos, horários e demanda real de cada turno."), ("Cenários", "Calculamos pessoas e custo para cada escala possível."), ("Apresentação", "Explicamos o resultado e entregamos o material de decisão.")], 4)}
-</div></section>
-<section><div class="wrap grid g2">
-  <div class="note-box"><h3>Estudo inicial sem custo para síndicos e gestores</h3><p>Fazemos o primeiro estudo sem cobrar. Em troca, pedimos um retorno sincero sobre o resultado e, se fizer sentido, uma indicação para outro síndico ou gestor.</p></div>
-  <div class="note-box" style="background:var(--soft)"><h3>Rede de parceiros</h3><p>Quando o estudo indica mudança de contrato ou de acordo coletivo, conectamos você a parceiros de contabilidade e de advocacia trabalhista.</p><p class="fine">O estudo é técnico e operacional e não substitui orientação jurídica.</p></div>
-</div></section>
-<section class="soft"><div class="wrap">{head("Perguntas frequentes", "Antes de enviar a escala.")}{faq_html(escala_faq)}</div></section>
-<section style="padding-bottom:0"></section>
-{final_cta("Envie a escala atual da sua equipe.", "Devolvemos o estudo inicial em até 5 dias úteis, sem custo.", CHALLENGES, 2)}"""
-escala_ld = [faq_ld(escala_faq), service_ld("KAIRON Escala", "Estudo de impacto do fim da escala 6x1 para condomínios, clínicas e comércio: dimensionamento de postos, custo mensal por cenário (6x1, 5x2, 12x36) e plano de transição.", f"{SITE}/escala", ["Estudo inicial sem custo", "Plano de transição", "Apresentação para assembleia"])]
 
 
-# ---------------------------------------------------------------- BLACK FRIDAY
-WA_BF = f"https://wa.me/{WA}?text=" + "Ol%C3%A1!%20Quero%20garantir%20minha%20vaga%20do%20Agente%20SDR%2024h%20da%20Black%20Friday%20(R%24%20920)."
-bf_faq = [
-    ("O que o agente faz, exatamente?", "Responde seus clientes no WhatsApp 24 horas por dia com as informações do seu negócio, tira dúvidas de preço e horário, faz perguntas para entender o que o cliente precisa, agenda e envia ao seu vendedor um resumo de cada cliente pronto para fechar."),
-    ("Além dos R$ 920, existe custo mensal?", "Os R$ 920 cobrem a implantação completa e 30 dias de ajustes. O uso do WhatsApp Business oficial e do modelo de IA tem custo variável, cobrado direto pelas plataformas conforme o volume de conversas. A KAIRON informa a estimativa para o seu volume antes de você pagar qualquer coisa."),
-    ("Preciso trocar meu número de WhatsApp?", "Na maioria dos casos é possível usar o número que você já tem. Isso é confirmado na conversa inicial, antes do pagamento."),
-    ("E se o cliente perguntar algo que o agente não sabe?", "O agente avisa que vai chamar alguém da equipe e transfere a conversa para um humano, com o histórico completo."),
-    ("O WhatsApp permite agente de IA?", "Sim. A política do WhatsApp Business proíbe assistentes de IA de uso geral, como o ChatGPT dentro do WhatsApp, mas permite que empresas usem IA para atender e vender aos próprios clientes. É exatamente esse o uso do agente."),
-    ("Em quanto tempo fica pronto?", "Em até 7 dias úteis depois que você envia as informações do negócio: serviços, preços, horários e as perguntas mais comuns dos clientes."),
-    ("Como funciona o pagamento?", "Metade via Pix para reservar a vaga e metade na entrega, com o agente funcionando no seu WhatsApp."),
-    ("Até quando vale a oferta?", "Até 30/11/2026 ou até acabarem as 5 vagas, o que acontecer primeiro."),
-]
-bf_body = f"""
-<section class="hero"><div class="wrap hero-grid">
-  <div>
-    <span class="eyebrow">Black Friday KAIRON · até 30/11 · 5 vagas</span>
-    <h1>Seu WhatsApp atendendo e vendendo <em>24 horas por dia.</em></h1>
-    <p class="lead">Um agente SDR de inteligência artificial que responde, qualifica e agenda seus clientes no WhatsApp, inclusive à noite e no fim de semana. Implantação completa por <b>R$ 920</b>.</p>
-    <div class="cta-row"><a href="{WA_BF}" target="_blank" rel="noopener" class="btn btn-wa">{WA_ICON}Garantir minha vaga</a><a href="#incluido" class="btn btn-ghost">O que está incluído</a></div>
-    <div class="trust"><span>Pronto em até 7 dias úteis</span><span>30 dias de ajustes</span><span>Transferência para humano</span></div>
-  </div>
-  <div class="visual">{notes([("WhatsApp · 23:47", "agora", "Oi! Quanto custa a limpeza de pele?", "Cliente chegou pelo Instagram."), ("Agente KAIRON", "23:47", "A partir de R$ 180. Quinta 10h ou sexta 15h?", "Respondeu em segundos."), ("Agenda", "23:48", "Sexta, 15h, confirmado", "Lembrete agendado para a véspera."), ("Para você, de manhã", "08:00", "3 clientes agendados durante a noite", "Resumo pronto no seu WhatsApp.")])}</div>
-</div></section>
-<section class="soft"><div class="wrap">
-  {head("O problema", "O cliente fecha com quem responde primeiro.")}
-  {pains([("Ninguém responde à noite", "A mensagem das 23h só é vista no dia seguinte, quando o cliente já fechou com outro."), ("Mesmas perguntas o dia todo", "Preço, horário, endereço e formas de pagamento, respondidos um a um."), ("Vendedor gastando tempo com curioso", "Quem só queria saber o preço toma o mesmo tempo de quem quer comprar."), ("Agenda feita na mão", "Marcar, remarcar e lembrar o cliente consome horas da recepção.")])}
-</div></section>
-<section><div class="wrap">
-  {head("O que o agente faz", "Um SDR que não dorme, não esquece e não demora.")}
-  {tiles([("Responde em segundos", "Dúvidas de preço, horário, serviços e pagamento, 24 horas por dia, 7 dias por semana."), ("Qualifica o cliente", "Pergunta o que o cliente precisa, quando e quanto pretende investir."), ("Agenda e lembra", "Marca horário e envia lembrete antes do atendimento."), ("Entrega o lead pronto", "Manda ao vendedor um resumo de cada cliente pronto para fechar.")], 4)}
-</div></section>
-<section id="incluido" class="soft"><div class="wrap split">
-  {head("O que está incluído", "Implantação completa por R$ 920.", "Preço de Black Friday, válido até 30/11/2026 ou enquanto houver vagas. São 5 vagas para garantir a qualidade da implantação.")}
-  <ul class="checks">
-    <li>Agente de IA configurado no WhatsApp da sua empresa</li>
-    <li>Treinamento com seus serviços, preços, horários e perguntas frequentes</li>
-    <li>Roteiro de qualificação feito para o seu tipo de cliente</li>
-    <li>Agendamento e lembretes automáticos</li>
-    <li>Transferência para humano com histórico da conversa</li>
-    <li>Resumo de cada lead qualificado enviado ao vendedor</li>
-    <li>30 dias de ajustes depois da entrega</li>
-  </ul>
-</div></section>
-<section><div class="wrap">
-  {head("Como funciona", "Do pagamento ao agente no ar em até 7 dias úteis.")}
-  {steps([("Reserva", "Você chama no WhatsApp, tira dúvidas e garante a vaga com 50% via Pix."), ("Informações", "Você envia serviços, preços, horários e as perguntas que mais recebe."), ("Implantação", "Configuramos, testamos com você e colocamos o agente no ar."), ("Ajustes", "Durante 30 dias refinamos as respostas com base nas conversas reais.")], 4)}
-</div></section>
-<section class="soft"><div class="wrap">
-  {head("Para quem", "Para quem vende pelo WhatsApp.")}
-  {tiles([("Clínicas e estética", "Agendamento, confirmação e dúvidas de procedimento."), ("Imobiliárias", "Triagem de interessados por região, valor e prazo."), ("Escolas e cursos", "Informações de turma, preço e matrícula."), ("Serviços e comércio", "Orçamento, horário de funcionamento e pedidos.")], 4)}
-</div></section>
-<section><div class="wrap grid g2">
-  <div class="note-box"><h3>Garantia de entrega</h3><p>Se o agente não estiver funcionando no seu WhatsApp em até 7 dias úteis depois que você enviar as informações do negócio, devolvemos 100% do valor pago.</p></div>
-  <div class="note-box" style="background:var(--soft)"><h3>Transparência nos custos</h3><p>Os R$ 920 são a implantação. O uso do WhatsApp oficial e da IA é cobrado direto pelas plataformas, conforme o volume. Você recebe a estimativa antes de pagar.</p></div>
-</div></section>
-<section class="soft"><div class="wrap">{head("Perguntas frequentes", "Antes de garantir sua vaga.")}{faq_html(bf_faq)}</div></section>
-<section style="padding-bottom:0"></section>
-<section id="diagnostico"><div class="wrap"><div class="final">
-  <div><p class="kicker">Black Friday · até 30/11</p><h2>Garanta uma das 5 vagas.</h2><p>Implantação completa do Agente SDR 24h no seu WhatsApp por R$ 920. Chame agora e tire suas dúvidas.</p></div>
-  <div style="display:flex;flex-direction:column;justify-content:center;gap:16px">
-    <a href="{WA_BF}" target="_blank" rel="noopener" class="btn btn-wa" style="height:60px;font-size:17px">Garantir minha vaga no WhatsApp</a>
-    <p style="font-size:15px">Ou escreva para <a href="mailto:contato@kaironbr.com" style="color:#fff;text-decoration:underline">contato@kaironbr.com</a> · WhatsApp {WA_FMT}</p>
-  </div>
+def certidoes():
+    caminho = "/certidoes-licitacao-obras"
+    corpo = f"""<section class="secao"><div class="wrap texto">
+<h1 class="display-m">Certidões para licitação de obras: o que a Lei 14.133 pede</h1>
+<p class="lead">Um resumo prático para construtoras que querem disputar obras públicas sem perder a vaga por documento vencido. Atualizado em dezembro de 2026. Sempre confira o edital: ele é quem define a lista final.</p>
+<h2>Os quatro grupos da habilitação</h2>
+<p>O art. 62 da Lei 14.133/2021 divide a habilitação em quatro grupos: jurídica, técnica, fiscal, social e trabalhista, e econômico-financeira. O edital escolhe, dentro do que a lei permite, quais documentos de cada grupo serão pedidos.</p>
+<h2>Habilitação fiscal, social e trabalhista (art. 68)</h2>
+<div class="lista lista-1">
+<div><b>CNPJ e inscrições</b><span>Inscrição no CNPJ e, quando couber, inscrição estadual e municipal.</span></div>
+<div><b>Receita Federal e PGFN</b><span>Certidão conjunta de débitos relativos a tributos federais e à dívida ativa da União.</span></div>
+<div><b>Estado e município</b><span>Certidões de regularidade com a fazenda estadual e a municipal do domicílio da empresa.</span></div>
+<div><b>FGTS</b><span>Certificado de Regularidade do FGTS (CRF), emitido pela Caixa.</span></div>
+<div><b>Justiça do Trabalho</b><span>Certidão Negativa de Débitos Trabalhistas (CNDT), válida por 180 dias.</span></div>
+<div><b>Trabalho de menores</b><span>Declaração de cumprimento do art. 7º, XXXIII, da Constituição.</span></div>
+</div>
+<h2>Quando os documentos fiscais são cobrados</h2>
+<p>Pelo art. 63, inciso III, a regularidade fiscal é exigida depois do julgamento das propostas e apenas do licitante mais bem classificado. Na prática, a empresa que ganha a disputa precisa estar com tudo em dia naquele momento, e uma certidão vencida pode custar a obra.</p>
+<h2>O que pesa mais em obras</h2>
+<p>Na qualificação técnica (art. 67), editais de obras costumam pedir registro da empresa e do responsável técnico no CREA ou no CAU e atestados de obras com características semelhantes. Na qualificação econômico-financeira, é comum o pedido de balanço patrimonial, índices contábeis e certidão negativa de falência.</p>
+<h2>Como não perder prazo</h2>
+<p>Monte uma tabela com cada certidão, a data de emissão e a data de vencimento, e revise toda semana. O Radar de Licitações da KAIRON faz esse controle para você e avisa antes do vencimento, junto com o boletim de editais de obra do seu perfil.</p>
+<div class="acoes"><a class="btn" data-acao data-evento="cta_conteudo" href="/#teste">{CTA}</a><a class="sub" href="/">Conhecer o Radar</a></div>
+<h2>Perguntas frequentes</h2>
+{faq_html(FAQ_CERT)}
+<p class="nota">Este conteúdo é informativo e não substitui a leitura do edital nem orientação jurídica. Fontes: Lei 14.133/2021, arts. 62, 63, 67 e 68; orientações do TCU sobre habilitação.</p>
+</div></section>"""
+    artigo = {"@type": "Article", "headline": "Certidões para licitação de obras: o que a Lei 14.133 pede",
+              "datePublished": HOJE, "dateModified": HOJE, "inLanguage": "pt-BR",
+              "author": {"@id": SITE + "/#org"}, "publisher": {"@id": SITE + "/#org"},
+              "mainEntityOfPage": SITE + caminho, "image": SITE + "/assets/og.png"}
+    return (head("Certidões para licitação de obras (Lei 14.133) | KAIRON",
+                 "Quais certidões a Lei 14.133 pede para licitação de obras, quando elas são cobradas e como não perder a vaga por documento vencido.",
+                 caminho, [artigo, faq_ld(FAQ_CERT)]) + topo("") + corpo
+            + RODAPE.replace('<script src="/assets/robo.js" defer></script>\n', ""))
+
+
+def redirecionar(caminho, destino):
+    return f"""<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'">
+<meta name="robots" content="noindex, follow">
+<meta http-equiv="refresh" content="0; url={destino}">
+<link rel="canonical" href="{SITE}{destino}">
+<title>KAIRON</title></head>
+<body><p>Esta página mudou. <a href="{destino}">Continuar</a>.</p></body></html>
+"""
+
+
+def pagina_404():
+    corpo = f"""<section class="heroi"><div class="wrap"><div class="heroi-texto">
+<h1 class="display">Página não encontrada.</h1>
+<p class="lead">O endereço pode ter mudado. Volte ao início ou teste o Radar de Licitações.</p>
+<div class="acoes"><a class="btn" href="/">Voltar ao início</a><a class="sub" href="/#teste">{CTA}</a></div>
 </div></div></section>"""
-bf_ld = [faq_ld(bf_faq), {"@type": "Service", "name": "Agente SDR 24h no WhatsApp", "url": f"{SITE}/black-friday",
-    "description": "Implantação de agente SDR de inteligência artificial no WhatsApp da empresa: responde, qualifica, agenda e envia leads prontos ao vendedor, 24 horas por dia.",
-    "provider": {"@id": f"{SITE}/#org"}, "areaServed": ["Rio de Janeiro", "São Paulo", "Brasil"],
-    "offers": {"@type": "Offer", "name": "Black Friday 2026", "price": "920", "priceCurrency": "BRL",
-               "validFrom": "2026-11-23", "validThrough": "2026-11-30T23:59:59-03:00", "availability": "https://schema.org/LimitedAvailability",
-               "url": f"{SITE}/black-friday"}}]
+    return head("Página não encontrada | KAIRON", "Página não encontrada.", "/404", robots="noindex") + topo("") + corpo + RODAPE.replace('<script src="/assets/robo.js" defer></script>\n', "")
 
-PAGES = [
-    ("index", "KAIRON | Automação de processos, IA e controle de obras no RJ e SP",
-     "A KAIRON automatiza atendimento, planilhas e relatórios com IA, controla prazo e custo de obras e calcula o impacto da escala 6x1. Rio de Janeiro e São Paulo. Diagnóstico gratuito.",
-     home_body, home_ld, "Início"),
-    ("bots", "KAIRON Bots | Automação e IA para pequenas e médias empresas",
-     "Automação de atendimento no WhatsApp, planilhas, documentos e relatórios com IA para PMEs no RJ e SP. Sem software caro e sem custo fixo alto. Mapeamento gratuito.",
-     bots_body, bots_ld, "KAIRON Bots"),
-    ("obras", "KAIRON Obras | Controle de prazo e custo de obras no Rio de Janeiro",
-     "Project controls para obras de médio porte no RJ: cronograma físico-financeiro, curva S, medição, custo e painel semanal com alertas. Raio-x em 5 dias úteis.",
-     obras_body, obras_ld, "KAIRON Obras"),
-    ("escala", "KAIRON Escala | Estudo de impacto do fim da escala 6x1",
-     "Quanto o fim da escala 6x1 vai custar para seu condomínio, clínica ou comércio? Dimensionamento de postos e custo por cenário (6x1, 5x2, 12x36). Estudo inicial sem custo.",
-     escala_body, escala_ld, "KAIRON Escala"),
-    ("black-friday", "Black Friday KAIRON | Agente SDR de IA no WhatsApp 24h por R$ 920",
-     "Agente SDR de inteligência artificial no seu WhatsApp: responde, qualifica e agenda clientes 24h. Implantação completa por R$ 920 até 30/11. 5 vagas.",
-     bf_body, bf_ld, "Black Friday"),
-]
 
-os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
-for slug, title, desc, body, ld, short in PAGES:
-    with open(os.path.join(OUT, f"{slug}.html"), "w", encoding="utf-8") as f:
-        f.write(page(slug, title, desc, body, ld, short))
-for name in ("site.css", "site.js"):
-    shutil.copy(os.path.join(HERE, name), os.path.join(OUT, "assets", name))
-with open(os.path.join(OUT, "assets", "favicon.svg"), "w") as f:
-    f.write("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='#1C1B19'/>"
-            "<path d='M10 8h12M10 24h12M11 8c0 5 10 6 10 16M21 8c0 5-10 6-10 16' stroke='#C9A46A' stroke-width='2' fill='none' stroke-linecap='round'/></svg>")
+LLMS = f"""# KAIRON
 
-with open(os.path.join(OUT, "robots.txt"), "w") as f:
-    f.write("User-agent: *\nAllow: /\n\n# Buscadores e assistentes de IA liberados de propósito\n")
-    for b in ["Googlebot", "Google-Extended", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "GPTBot", "ClaudeBot",
-              "Claude-User", "Claude-SearchBot", "PerplexityBot", "Applebot-Extended"]:
-        f.write(f"User-agent: {b}\nAllow: /\n")
-    f.write(f"\nSitemap: {SITE}/sitemap.xml\n")
+> KAIRON é uma empresa de engenharia de processos com sede no Rio de Janeiro. Seu serviço principal é o Radar de Licitações: um boletim, enviado duas vezes por dia por e-mail, com os editais de obras e serviços de engenharia publicados no Portal Nacional de Contratações Públicas (PNCP), filtrados pelo tipo de obra, região e porte de cada empresa, com alerta de vencimento de certidões. Preço: R$ 97 por mês, sem fidelidade, com 7 dias de teste grátis. Contato: {EMAIL}, WhatsApp +55 {WHATS_TXT}. Site: {SITE}
 
-with open(os.path.join(OUT, "sitemap.xml"), "w") as f:
-    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-    for slug, pr in [("", "1.0"), ("bots", "0.9"), ("obras", "0.9"), ("escala", "0.9"), ("black-friday", "0.8")]:
-        f.write(f"  <url><loc>{SITE}/{slug}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority></url>\n")
-    f.write("</urlset>\n")
+## Serviços
 
-with open(os.path.join(OUT, "llms.txt"), "w", encoding="utf-8") as f:
-    f.write(f"""# KAIRON
+- [Radar de Licitações]({SITE}/): editais do PNCP filtrados para construtoras e empresas de engenharia, 2 boletins por dia, alerta de certidões, R$ 97/mês, 7 dias grátis, atendimento em todo o Brasil.
+- [KAIRON Obras]({SITE}/obras): controle de prazo e custo para obras de médio porte no RJ e SP (cronograma físico-financeiro, curva S, medição, painel em Power BI).
+- [KAIRON Bots]({SITE}/bots): automação de atendimento no WhatsApp, planilhas, relatórios e documentos com IA para pequenas e médias empresas.
 
-> KAIRON é uma empresa de engenharia de processos, automação com inteligência artificial e controle de obras para pequenas e médias empresas no Rio de Janeiro e em São Paulo. Lema: "Processos sob controle, no tempo certo." Contato: contato@kaironbr.com, WhatsApp {WA_FMT}. Site: {SITE}
+## Conteúdo
 
-## Soluções
+- [Certidões para licitação de obras (Lei 14.133)]({SITE}/certidoes-licitacao-obras): grupos de habilitação, certidões fiscais e trabalhistas, validade da CNDT e o que pesa em obras.
 
-- [KAIRON Bots]({SITE}/bots): automação de atendimento no WhatsApp, planilhas, documentos e relatórios com IA, usando ferramentas que a empresa já tem (Excel, Google Planilhas, Microsoft 365, Power Automate, Power BI, Python). Sem software caro e sem custo fixo alto. Protótipo em cerca de 5 dias.
-- [KAIRON Obras]({SITE}/obras): project controls para obras de médio porte no RJ. Cronograma físico-financeiro, curva S, boletins de medição, controle de custos, painel em Power BI e alertas de desvio. Para construtoras, incorporadoras, retrofit e condomínios em obra.
-- [KAIRON Escala]({SITE}/escala): estudo de impacto do fim da escala 6x1. Dimensionamento de postos, custo mensal por cenário (6x1, 5x2, 12x36), plano de transição e apresentação para assembleia. Para condomínios, clínicas e comércio. Estudo inicial sem custo.
+## Perguntas frequentes
 
-## Oferta atual
+- Fonte dos editais: PNCP, portal oficial da Lei 14.133/2021.
+- A KAIRON não participa da licitação pelo cliente; ela encontra e filtra os editais.
+- Cancelamento: responder qualquer boletim com a palavra cancelar.
+"""
 
-- [Black Friday: Agente SDR 24h no WhatsApp]({SITE}/black-friday): implantação completa por R$ 920 até 30/11/2026, 5 vagas.
+SITEMAP = f"""<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>{SITE}/</loc><lastmod>{HOJE}</lastmod><priority>1.0</priority></url>
+  <url><loc>{SITE}/obras</loc><lastmod>{HOJE}</lastmod><priority>0.8</priority></url>
+  <url><loc>{SITE}/bots</loc><lastmod>{HOJE}</lastmod><priority>0.8</priority></url>
+  <url><loc>{SITE}/certidoes-licitacao-obras</loc><lastmod>{HOJE}</lastmod><priority>0.7</priority></url>
+  <url><loc>{SITE}/privacidade</loc><lastmod>{HOJE}</lastmod><priority>0.3</priority></url>
+</urlset>
+"""
 
-## Método
+HEADERS = f"""/*
+  Content-Security-Policy: {CSP}; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
+/assets/*
+  Cache-Control: public, max-age=604800
+"""
 
-Medir (tempos, custos, prazos e gargalos), Automatizar (eliminar tarefas repetitivas e integrar planilhas e sistemas), Controlar (painel com indicadores e alertas semanais). Base em Lean e Seis Sigma, com implantação centrada nas pessoas.
-
-## Como contratar
-
-Diagnóstico gratuito com retorno em até 5 dias úteis, depois proposta com preço fechado. Atendimento presencial no Rio de Janeiro e em São Paulo, remoto para todo o Brasil.
-""")
-print("ok", OUT)
+if __name__ == "__main__":
+    arquivos = {
+        "index.html": home(), "obras/index.html": obras(), "bots/index.html": bots(),
+        "privacidade/index.html": privacidade(), "certidoes-licitacao-obras/index.html": certidoes(),
+        "404.html": pagina_404(),
+        "escala/index.html": redirecionar("/escala", "/"),
+        "black-friday/index.html": redirecionar("/black-friday", "/bots"),
+        "llms.txt": LLMS, "sitemap.xml": SITEMAP, "_headers": HEADERS,
+        "assets/favicon.svg": FAVICON, f"{INDEXNOW_KEY}.txt": INDEXNOW_KEY,
+    }
+    for velho in ["obras.html", "bots.html", "privacidade.html", "escala.html", "black-friday.html"]:
+        (OUT / velho).unlink(missing_ok=True)
+    for nome, conteudo in arquivos.items():
+        destino = OUT / nome
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_text(conteudo, encoding="utf-8")
+    print("ok:", ", ".join(arquivos))

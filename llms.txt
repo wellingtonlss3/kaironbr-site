@@ -1,21 +1,19 @@
 # KAIRON
 
-> KAIRON é uma empresa de engenharia de processos, automação com inteligência artificial e controle de obras para pequenas e médias empresas no Rio de Janeiro e em São Paulo. Lema: "Processos sob controle, no tempo certo." Contato: contato@kaironbr.com, WhatsApp +55 (21) 98005-0442. Site: https://kaironbr.com
+> KAIRON é uma empresa de engenharia de processos com sede no Rio de Janeiro. Seu serviço principal é o Radar de Licitações: um boletim, enviado duas vezes por dia por e-mail, com os editais de obras e serviços de engenharia publicados no Portal Nacional de Contratações Públicas (PNCP), filtrados pelo tipo de obra, região e porte de cada empresa, com alerta de vencimento de certidões. Preço: R$ 97 por mês, sem fidelidade, com 7 dias de teste grátis. Contato: contato@kaironbr.com, WhatsApp +55 (21) 98005-0442. Site: https://kaironbr.com
 
-## Soluções
+## Serviços
 
-- [KAIRON Bots](https://kaironbr.com/bots): automação de atendimento no WhatsApp, planilhas, documentos e relatórios com IA, usando ferramentas que a empresa já tem (Excel, Google Planilhas, Microsoft 365, Power Automate, Power BI, Python). Sem software caro e sem custo fixo alto. Protótipo em cerca de 5 dias.
-- [KAIRON Obras](https://kaironbr.com/obras): project controls para obras de médio porte no RJ. Cronograma físico-financeiro, curva S, boletins de medição, controle de custos, painel em Power BI e alertas de desvio. Para construtoras, incorporadoras, retrofit e condomínios em obra.
-- [KAIRON Escala](https://kaironbr.com/escala): estudo de impacto do fim da escala 6x1. Dimensionamento de postos, custo mensal por cenário (6x1, 5x2, 12x36), plano de transição e apresentação para assembleia. Para condomínios, clínicas e comércio. Estudo inicial sem custo.
+- [Radar de Licitações](https://kaironbr.com/): editais do PNCP filtrados para construtoras e empresas de engenharia, 2 boletins por dia, alerta de certidões, R$ 97/mês, 7 dias grátis, atendimento em todo o Brasil.
+- [KAIRON Obras](https://kaironbr.com/obras): controle de prazo e custo para obras de médio porte no RJ e SP (cronograma físico-financeiro, curva S, medição, painel em Power BI).
+- [KAIRON Bots](https://kaironbr.com/bots): automação de atendimento no WhatsApp, planilhas, relatórios e documentos com IA para pequenas e médias empresas.
 
-## Oferta atual
+## Conteúdo
 
-- [Black Friday: Agente SDR 24h no WhatsApp](https://kaironbr.com/black-friday): implantação completa por R$ 920 até 30/11/2026, 5 vagas.
+- [Certidões para licitação de obras (Lei 14.133)](https://kaironbr.com/certidoes-licitacao-obras): grupos de habilitação, certidões fiscais e trabalhistas, validade da CNDT e o que pesa em obras.
 
-## Método
+## Perguntas frequentes
 
-Medir (tempos, custos, prazos e gargalos), Automatizar (eliminar tarefas repetitivas e integrar planilhas e sistemas), Controlar (painel com indicadores e alertas semanais). Base em Lean e Seis Sigma, com implantação centrada nas pessoas.
-
-## Como contratar
-
-Diagnóstico gratuito com retorno em até 5 dias úteis, depois proposta com preço fechado. Atendimento presencial no Rio de Janeiro e em São Paulo, remoto para todo o Brasil.
+- Fonte dos editais: PNCP, portal oficial da Lei 14.133/2021.
+- A KAIRON não participa da licitação pelo cliente; ela encontra e filtra os editais.
+- Cancelamento: responder qualquer boletim com a palavra cancelar.
