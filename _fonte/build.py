@@ -1,19 +1,32 @@
 #!/usr/bin/env python3
 """Gera o site kaironbr.com (versão Radar de Licitações). Uso: python3 build.py"""
+import html
 import json
+import re
 from pathlib import Path
 
-OUT = Path(__file__).parent / "src"
+OUT = Path(__file__).resolve().parent.parent  # raiz do site
 SITE = "https://kaironbr.com"
 WHATS = "5521980050442"
 WHATS_TXT = "(21) 98005-0442"
 EMAIL = "contato@kaironbr.com"
-HOJE = "2026-12-06"
+HOJE = "2026-12-07"
+
+# Medição sem cookies (Umami ou compatível). Vazio = desligado: nenhum dado sai do navegador.
+# Ex.: ANALYTICS = {"endpoint": "https://stats.kaironbr.com/api/send", "site": "UUID-do-site"}
+ANALYTICS = {}
+# Teste A/B ativo (um de cada vez). Só liga se ANALYTICS estiver ligado.
+# Ex.: AB = {"nome": "titulo-topo", "seletor": "#vit-t", "b": "Editais de obra que dá para ganhar"}
+#      AB = {"nome": "botao-principal", "seletor": "[data-acao]", "b": "Receber editais grátis por 7 dias"}
+AB = {}
+INDEXNOW_KEY = "8cbcebc50a7a7a6f4ebf1af51529076c"
+OG_IMG = "/assets/og-kairon.png"
 CTA = "Testar 7 dias grátis"
 
 CSP = ("default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self' data:; "
-       "connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; "
-       "upgrade-insecure-requests")
+       "connect-src 'self'{conn}; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; "
+       "upgrade-insecure-requests").format(
+    conn=(" " + ANALYTICS["endpoint"].split("/api/")[0]) if ANALYTICS else "")
 
 LOGO = ('<svg aria-hidden="true" viewBox="0 0 22 28" fill="none" stroke="currentColor" stroke-width="2" '
         'stroke-linecap="square"><path d="M2 2h18M2 26h18M4 2c0 7 14 8 14 12S4 19 4 26M18 2c0 7-14 8-14 12s14 5 14 12"/></svg>')
@@ -30,6 +43,12 @@ def head(titulo, descricao, caminho, extra_ld=None, robots="index, follow, max-s
     ld = [ORG]
     if extra_ld:
         ld += extra_ld
+    medicao = ""
+    if ANALYTICS:
+        medicao += f'\n<meta name="kairon-medicao" content="{ANALYTICS["endpoint"]}" data-site="{ANALYTICS["site"]}">'
+        if AB:
+            medicao += (f'\n<meta name="kairon-ab" content="{AB["nome"]}" data-sel="{html.escape(AB["seletor"])}" '
+                        f'data-b="{html.escape(AB["b"])}">')
     ld_json = json.dumps({"@context": "https://schema.org", "@graph": ld}, ensure_ascii=False, indent=1)
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -48,6 +67,11 @@ def head(titulo, descricao, caminho, extra_ld=None, robots="index, follow, max-s
 <meta property="og:title" content="{titulo}">
 <meta property="og:description" content="{descricao}">
 <meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITE}{OG_IMG}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="KAIRON Radar de Licitações: editais de obras do PNCP no seu e-mail">
+<meta name="twitter:card" content="summary_large_image">{medicao}
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/space-grotesk-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -63,7 +87,7 @@ def head(titulo, descricao, caminho, extra_ld=None, robots="index, follow, max-s
 
 
 def topo(atual):
-    itens = [("/#radar", "Radar"), ("/#preco", "Preço"), ("/obras", "Obras"), ("/bots", "Bots")]
+    itens = [("/#radar", "Radar"), ("/#preco", "Preço"), ("/obras/", "Obras"), ("/bots/", "Bots")]
     links = "".join(
         f'<a href="{h}"{" aria-current=\"page\"" if h == atual else ""}>{n}</a>' for h, n in itens)
     return f"""<header class="topo">
@@ -83,9 +107,9 @@ RODAPE = f"""</main>
 <a class="marca" href="/">{LOGO}KAIRON</a>
 <p class="nota" style-free>Radar de licitações, automação com IA e controle de obras. Rio de Janeiro e São Paulo, atendimento em todo o Brasil.</p>
 </div>
-<div><h4>Serviços</h4><ul><li><a href="/#radar">Radar de Licitações</a></li><li><a href="/obras">KAIRON Obras</a></li><li><a href="/bots">KAIRON Bots</a></li></ul></div>
-<div><h4>Contato</h4><ul><li><a href="https://wa.me/{WHATS}">WhatsApp {WHATS_TXT}</a></li><li><a href="mailto:{EMAIL}">{EMAIL}</a></li></ul></div>
-<div><h4>Empresa</h4><ul><li><a href="/#perguntas">Perguntas frequentes</a></li><li><a href="/privacidade">Privacidade</a></li></ul></div>
+<div><h2 class="rod-t">Serviços</h2><ul><li><a href="/#radar">Radar de Licitações</a></li><li><a href="/obras/">KAIRON Obras</a></li><li><a href="/bots/">KAIRON Bots</a></li></ul></div>
+<div><h2 class="rod-t">Contato</h2><ul><li><a data-ev="clique-whatsapp" href="https://wa.me/{WHATS}">WhatsApp {WHATS_TXT}</a></li><li><a data-ev="clique-email" href="mailto:{EMAIL}">{EMAIL}</a></li></ul></div>
+<div><h2 class="rod-t">Empresa</h2><ul><li><a href="/#perguntas">Perguntas frequentes</a></li><li><a href="/conteudo/certidoes-licitacao-lei-14133/">Certidões na Lei 14.133</a></li><li><a href="/privacidade/">Privacidade</a></li></ul></div>
 <div class="base nota"><span>KAIRON | Processos sob controle, no tempo certo.</span><span>Dados de licitações: Portal Nacional de Contratações Públicas (PNCP).</span></div>
 </div>
 </footer>
@@ -119,7 +143,7 @@ def faq_html(lista):
 
 def faq_ld(lista):
     return {"@type": "FAQPage", "mainEntity": [
-        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": r}} for q, r in lista]}
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": re.sub(r"<[^>]+>", "", r)}} for q, r in lista]}
 
 
 def vitrine(h_tag, titulo, lead, extra_id=""):
@@ -153,14 +177,18 @@ EDITAIS = [
 ]
 
 FAQ_RADAR = [
+    ("O que é um radar de licitações?",
+     "É um serviço que lê os portais de compras públicas todos os dias e avisa a empresa só sobre os editais compatíveis com o que ela executa. No Radar da KAIRON, a fonte é o PNCP, o boletim chega por e-mail duas vezes por dia e a assinatura custa R$ 97 por mês, com 7 dias grátis."),
+    ("Quanto o governo contrata por ano?",
+     "Em 2025, o PNCP registrou R$ 1,137 trilhão em contratações homologadas, em cerca de 1,05 milhão de processos, e R$ 275 bilhões ficaram com micro e pequenas empresas (Painel PNCP em Números, Ministério da Gestão). Obras e serviços de engenharia são uma parte relevante desse volume."),
     ("De onde vêm os editais?",
-     "Do Portal Nacional de Contratações Públicas (PNCP), o portal oficial criado pela Lei 14.133/2021 para centralizar as licitações da União, dos estados e dos municípios. Órgãos que ainda publicam só em diário oficial ou em portal próprio podem ficar de fora, e avisamos quando isso acontece no seu segmento."),
+     "Do Portal Nacional de Contratações Públicas (PNCP), o portal oficial criado pelo art. 174 da Lei 14.133/2021 para centralizar as licitações da União, dos estados e dos municípios. Órgãos que ainda publicam só em diário oficial ou em portal próprio podem ficar de fora, e avisamos quando isso acontece no seu segmento."),
     ("Qual a diferença para as plataformas grandes de licitação?",
      "As plataformas grandes entregam um buscador para a sua equipe operar. O Radar entrega a triagem pronta: um engenheiro configura os filtros pelo seu tipo de obra, região e porte, e você recebe só os editais que dá para disputar. Sem curso, sem login e sem contrato anual."),
     ("Atende só construtoras?",
      "O Radar foi desenhado para obras e serviços de engenharia, onde a KAIRON tem experiência técnica. Fornecedores de outros segmentos podem testar os 7 dias e ver se o filtro funciona para o seu caso."),
     ("Como funciona o alerta de certidões?",
-     "Você informa as certidões que costuma apresentar na habilitação e as datas de validade. O Radar avisa antes do vencimento, para a empresa não perder uma disputa por documento vencido."),
+     "Você informa as certidões que costuma apresentar na habilitação e as datas de validade. O Radar avisa antes do vencimento, para a empresa não perder uma disputa por documento vencido. A certidão do FGTS, por exemplo, costuma valer 30 dias, e a CNDT, 180 dias. Veja o <a href=\"/conteudo/certidoes-licitacao-lei-14133/\">guia de certidões da Lei 14.133</a>."),
     ("Preciso instalar algum programa?",
      "Não. O boletim chega por e-mail duas vezes por dia, com o link oficial de cada edital."),
     ("Como cancelo?",
@@ -198,9 +226,9 @@ def home():
 <div class="campo"><label for="whats">WhatsApp com DDD</label><input id="whats" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" required></div>
 <div class="campo"><label for="email">E-mail para receber o boletim</label><input id="email" type="email" autocomplete="email" maxlength="120" required></div>
 <div class="campo cheio"><label for="detalhe">Algo que devemos saber <small>(opcional)</small></label><input id="detalhe" type="text" maxlength="600" placeholder="Ex.: só obras acima de R$ 500 mil"></div>
-<label class="aceite" for="aceite"><input id="aceite" type="checkbox" required><span>Autorizo a KAIRON a usar estes dados para configurar o teste e falar comigo sobre ele. Veja a <a href="/privacidade">política de privacidade</a>.</span></label>
+<label class="aceite" for="aceite"><input id="aceite" type="checkbox" required><span>Autorizo a KAIRON a usar estes dados para configurar o teste e falar comigo sobre ele. Veja a <a href="/privacidade/">política de privacidade</a>.</span></label>
 <p class="erro" id="form-erro" role="alert" aria-live="assertive"></p>
-<div class="form-acoes"><button class="btn" data-acao type="submit">{CTA}</button><a class="sub" id="enviar-email" href="mailto:{EMAIL}">Prefiro enviar por e-mail</a></div>
+<div class="form-acoes"><button class="btn" data-acao type="submit">{CTA}</button><a class="sub" id="enviar-email" data-ev="envio-email" href="mailto:{EMAIL}">Prefiro enviar por e-mail</a></div>
 <p class="nota cheio" id="form-ok" hidden>Abrimos o WhatsApp com seu pedido pronto. É só tocar em enviar. Respondemos no mesmo dia útil.</p>
 </form>"""
 
@@ -268,7 +296,7 @@ def home():
 <div class="form-lado">
 <h2 class="display-m" id="teste-t">Teste 7 dias, grátis.</h2>
 <p class="lead cinza">Preencha em um minuto. O pedido segue pelo WhatsApp e, no próximo dia útil, você recebe o primeiro boletim com os editais do seu perfil.</p>
-<p class="nota">Prefere conversar antes? <a href="https://wa.me/{WHATS}">WhatsApp {WHATS_TXT}</a> ou <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+<p class="nota">Prefere conversar antes? <a data-ev="clique-whatsapp" href="https://wa.me/{WHATS}">WhatsApp {WHATS_TXT}</a> ou <a data-ev="clique-email" href="mailto:{EMAIL}">{EMAIL}</a>.</p>
 </div>
 {form}
 </div></section>
@@ -276,8 +304,8 @@ def home():
 <section class="secao" aria-labelledby="out-t"><div class="wrap">
 <div class="secao-cab"><h2 class="editorial" id="out-t">Ganhou a licitação? A KAIRON também cuida da obra e da rotina.</h2></div>
 <div class="frentes">
-<a class="frente" href="/obras"><h3>KAIRON Obras</h3><p>Controle de prazo e custo para obras de médio porte: cronograma físico-financeiro, curva S, medição e painel semanal com alertas.</p><span class="sub">Ver Obras</span></a>
-<a class="frente" href="/bots"><h3>KAIRON Bots</h3><p>Automação e IA para pequenas e médias empresas: atendimento no WhatsApp, relatórios que se atualizam sozinhos e agentes para rotinas internas.</p><span class="sub">Ver Bots</span></a>
+<a class="frente" href="/obras/"><h3>KAIRON Obras</h3><p>Controle de prazo e custo para obras de médio porte: cronograma físico-financeiro, curva S, medição e painel semanal com alertas.</p><span class="sub">Ver Obras</span></a>
+<a class="frente" href="/bots/"><h3>KAIRON Bots</h3><p>Automação e IA para pequenas e médias empresas: atendimento no WhatsApp, relatórios que se atualizam sozinhos e agentes para rotinas internas.</p><span class="sub">Ver Bots</span></a>
 </div>
 </div></section>
 
@@ -306,7 +334,7 @@ def pagina_servico(caminho, titulo, desc, h1, lead, painel, secoes, faq):
     corpo = f"""<section class="heroi heroi-servico"><div class="wrap">
 {painel}
 <div class="heroi-texto"><h1 class="display">{h1}</h1><p class="lead">{lead}</p>
-<div class="acoes"><a class="btn" href="https://wa.me/{WHATS}?text={{msg}}">Pedir diagnóstico</a><a class="sub" href="#como">Ver como funciona</a></div>
+<div class="acoes"><a class="btn" data-ev="clique-whatsapp" href="https://wa.me/{WHATS}?text={{msg}}">Pedir diagnóstico</a><a class="sub" href="#como">Ver como funciona</a></div>
 <p class="nota">Diagnóstico gratuito, resposta em até 5 dias úteis.</p></div>
 </div></section>
 {secoes}
@@ -357,7 +385,7 @@ def obras():
            ("A obra já começou. Ainda dá tempo?", "Sim. Reconstruímos a linha de base a partir do que já foi executado e controlamos dali em diante."),
            ("Atendem fora do Rio de Janeiro?", "O foco é RJ e SP. Obras em outras cidades são avaliadas caso a caso, com controle à distância."),
            ("Para quem é?", "Construtoras pequenas e médias, incorporadoras com obras em paralelo, retrofit, reformas comerciais e condomínios em obra.")]
-    html = pagina_servico("/obras", "Controle de obras no RJ e SP | KAIRON Obras",
+    html = pagina_servico("/obras/", "Controle de obras no RJ e SP | KAIRON Obras",
                           "Project controls para obras de médio porte: cronograma físico-financeiro, medição, curva S, controle de custo e painel semanal com alertas.",
                           "Obra no prazo, com números toda semana.",
                           "A KAIRON monta e opera o controle da sua obra: cronograma, medição, custo e riscos num painel único. Você decide enquanto o atraso ainda é pequeno.",
@@ -388,12 +416,19 @@ def bots():
     faq = [("Preciso trocar de sistema?", "Não. Conectamos o que você já usa: WhatsApp, e-mail, planilhas, Google ou Microsoft."),
            ("E se a automação errar?", "Toda automação tem pontos de revisão humana e alertas. Decisões importantes continuam com a sua equipe."),
            ("Meus dados ficam seguros?", "Os dados ficam nas suas contas e ferramentas. Seguimos a LGPD e acessamos só o necessário.")]
-    html = pagina_servico("/bots", "Automação e IA para PMEs | KAIRON Bots",
+    html = pagina_servico("/bots/", "Automação e IA para PMEs | KAIRON Bots",
                           "Automação de atendimento no WhatsApp, planilhas, relatórios e documentos com IA, usando as ferramentas que a empresa já tem.",
                           "O repetitivo fica com os robôs.",
                           "A KAIRON automatiza atendimento, planilhas, documentos e relatórios com as ferramentas que sua empresa já usa. Sem software caro e sem custo fixo alto.",
                           painel, secoes, faq)
     return html.replace("{msg}", "Ol%C3%A1%2C%20KAIRON.%20Quero%20mapear%20rotinas%20para%20automatizar.")
+
+
+MEDICAO_TXT = ("<h2>Medição de visitas</h2><p>Para saber quais páginas ajudam o visitante, contamos visitas e cliques "
+               "nos botões de WhatsApp, e-mail e formulário com uma ferramenta própria, sem cookies e sem guardar o seu IP. "
+               "Os números ficam em servidor da KAIRON e não são vendidos nem compartilhados. Quando há um teste de duas "
+               "versões de um texto, o navegador guarda só a letra da versão sorteada (A ou B), sem nenhum dado seu, "
+               "para você ver sempre a mesma.</p>") if ANALYTICS else ""
 
 
 def privacidade():
@@ -402,13 +437,64 @@ def privacidade():
 <p>Esta página explica como a KAIRON trata os dados que você informa no site, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
 <h2>Quais dados</h2><p>Nome, empresa, CNPJ (opcional), atividade, região de interesse, WhatsApp e e-mail, informados por você no formulário.</p>
 <h2>Para quê</h2><p>Configurar o teste e a assinatura do Radar de Licitações, enviar os boletins e falar com você sobre o serviço. Não vendemos nem compartilhamos seus dados com terceiros para fins de marketing.</p>
-<h2>Como o site trata os dados</h2><p>Este site não grava nada. Ao enviar o formulário, o seu próprio WhatsApp ou e-mail abre com a mensagem pronta, e os dados só chegam à KAIRON quando você envia. O site não usa cookies, rastreadores ou fontes de terceiros.</p>
+<h2>Como o site trata os dados</h2><p>O formulário não grava nada no site. Ao enviar, o seu próprio WhatsApp ou e-mail abre com a mensagem pronta, e os dados só chegam à KAIRON quando você envia. O site não usa cookies, rastreadores de terceiros nem fontes externas.</p>{MEDICAO_TXT}
 <h2>Por quanto tempo</h2><p>Enquanto houver relação comercial ou interesse no serviço. Se você não assinar após o teste, apagamos os dados em até 90 dias.</p>
 <h2>Seus direitos</h2><p>Você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>. Para parar de receber boletins, responda qualquer um deles com a palavra cancelar.</p>
 <h2>Dados públicos de licitações</h2><p>Os editais exibidos no Radar vêm do Portal Nacional de Contratações Públicas (PNCP), base pública oficial.</p>
-<p class="nota">Atualizado em 06/12/2026.</p>
+<p class="nota">Atualizado em {HOJE[8:10]}/{HOJE[5:7]}/{HOJE[:4]}.</p>
 </div></section>"""
-    return head("Privacidade | KAIRON", "Como a KAIRON trata os dados informados no site, conforme a LGPD.", "/privacidade") + topo("") + corpo + RODAPE.replace('<script src="/assets/robo.js" defer></script>\n', "")
+    return head("Privacidade | KAIRON", "Como a KAIRON trata os dados informados no site, conforme a LGPD.", "/privacidade/") + topo("") + corpo + RODAPE.replace('<script src="/assets/robo.js" defer></script>\n', "")
+
+
+CERT_FAQ = [
+    ("Quais certidões a Lei 14.133 exige na habilitação fiscal?",
+     "O art. 68 da Lei 14.133/2021 pede inscrição no CNPJ, inscrição estadual ou municipal quando houver, regularidade com as Fazendas federal, estadual e municipal, regularidade com a Seguridade Social e o FGTS, regularidade na Justiça do Trabalho e a declaração de que a empresa cumpre o art. 7º, XXXIII, da Constituição."),
+    ("Quanto tempo vale cada certidão?",
+     "Em regra, a certidão de débitos federais (Receita e PGFN) vale 180 dias, o Certificado de Regularidade do FGTS vale 30 dias e a Certidão Negativa de Débitos Trabalhistas vale 180 dias. Certidões estaduais e municipais variam conforme cada ente. Confira sempre a data impressa no documento e o que o edital pede."),
+    ("O SICAF substitui as certidões?",
+     "Pode substituir, se o edital permitir. As instruções normativas federais de licitação aceitam o registro no SICAF no lugar dos documentos de habilitação jurídica, fiscal, social, trabalhista e econômico-financeira, desde que o cadastro esteja em dia."),
+    ("Certidão positiva com efeito de negativa serve?",
+     "Sim. Ela comprova regularidade quando o débito está com a exigibilidade suspensa, por exemplo por parcelamento em dia, e tem o mesmo valor da negativa para a habilitação."),
+]
+
+CERT_LINHAS = [
+    ("Débitos federais e Dívida Ativa da União", "Receita Federal e PGFN", "180 dias, em regra", "Art. 68, III e IV"),
+    ("Regularidade do FGTS (CRF)", "Caixa", "30 dias, em regra", "Art. 68, IV"),
+    ("Débitos trabalhistas (CNDT)", "Justiça do Trabalho (TST)", "180 dias", "Art. 68, V"),
+    ("Fazenda estadual", "Secretaria de Fazenda do estado", "Varia por estado", "Art. 68, III"),
+    ("Fazenda municipal", "Prefeitura da sede", "Varia por município", "Art. 68, III"),
+    ("Falência e recuperação judicial", "Tribunal de Justiça da sede", "Conforme o edital", "Art. 69, II"),
+]
+
+
+def certidoes():
+    linhas = "".join(f"<div><b>{a}</b><span>{b}. Validade: {c}. Base: {d}.</span></div>" for a, b, c, d in CERT_LINHAS)
+    corpo = f"""<section class="secao"><div class="wrap texto">
+<p class="nota">Guia | Lei 14.133/2021</p>
+<h1 class="display-m">Certidões exigidas em licitação de obras pela Lei 14.133</h1>
+<p class="lead">Perder uma licitação por certidão vencida é o erro mais caro e o mais fácil de evitar. Este guia lista as certidões que a Lei 14.133/2021 pede na habilitação fiscal, social e trabalhista, quanto tempo cada uma costuma valer e onde emitir.</p>
+<h2>O que diz a lei</h2>
+<p>A habilitação fiscal, social e trabalhista está no art. 68 da Lei 14.133/2021. A empresa precisa comprovar inscrição no CNPJ, inscrição no cadastro de contribuintes estadual ou municipal quando houver, regularidade com as Fazendas federal, estadual e municipal, regularidade com a Seguridade Social e o FGTS, regularidade perante a Justiça do Trabalho e o cumprimento do art. 7º, XXXIII, da Constituição (proibição de trabalho noturno, perigoso ou insalubre a menores de 18 anos). A qualificação econômico-financeira, com a certidão de falência, está no art. 69.</p>
+<h2>As certidões e a validade de cada uma</h2>
+<div class="lista lista-1">{linhas}</div>
+<p class="nota">Prazos de validade definidos pelos órgãos emissores. Eles podem mudar e o edital pode fazer exigências próprias: confira sempre a data no documento.</p>
+<h2>Como não perder prazo</h2>
+<p>Monte uma pasta com todas as certidões e anote a data de vencimento de cada uma. O CRF do FGTS é o que mais vence, porque dura cerca de 30 dias. Se o edital aceitar o SICAF, mantenha o cadastro em dia: ele pode substituir boa parte dos documentos. E emita de novo qualquer certidão que vença antes da data da sessão.</p>
+<p>O <a href="/#radar">Radar de Licitações da KAIRON</a> faz esse controle por você: avisa antes de cada certidão vencer e manda, duas vezes por dia, os editais de obra compatíveis com a sua empresa.</p>
+<div class="acoes"><a class="btn" data-acao href="/#teste">{CTA}</a></div>
+<h2>Perguntas frequentes</h2>
+{faq_html(CERT_FAQ)}
+<p class="nota">Fontes: Lei 14.133/2021, arts. 68 e 69; TCU, Licitações e Contratos: Orientações e Jurisprudência, item 5.5.3. Atualizado em {HOJE[8:10]}/{HOJE[5:7]}/{HOJE[:4]}. Conteúdo informativo, não substitui a leitura do edital.</p>
+</div></section>"""
+    artigo = {"@type": "Article", "headline": "Certidões exigidas em licitação de obras pela Lei 14.133",
+              "datePublished": HOJE, "dateModified": HOJE, "inLanguage": "pt-BR",
+              "author": {"@id": SITE + "/#org"}, "publisher": {"@id": SITE + "/#org"},
+              "mainEntityOfPage": SITE + "/conteudo/certidoes-licitacao-lei-14133/",
+              "image": SITE + OG_IMG}
+    return (head("Certidões para licitação na Lei 14.133: lista e validade | KAIRON",
+                 "Quais certidões a Lei 14.133 exige na habilitação de obras, quanto tempo vale cada uma (FGTS 30 dias, CNDT 180 dias) e como não perder prazo.",
+                 "/conteudo/certidoes-licitacao-lei-14133/", [artigo, faq_ld(CERT_FAQ)])
+            + topo("") + corpo + RODAPE.replace('<script src="/assets/robo.js" defer></script>\n', ""))
 
 
 def redirecionar(caminho, destino):
@@ -439,22 +525,36 @@ LLMS = f"""# KAIRON
 ## Serviços
 
 - [Radar de Licitações]({SITE}/): editais do PNCP filtrados para construtoras e empresas de engenharia, 2 boletins por dia, alerta de certidões, R$ 97/mês, 7 dias grátis, atendimento em todo o Brasil.
-- [KAIRON Obras]({SITE}/obras): controle de prazo e custo para obras de médio porte no RJ e SP (cronograma físico-financeiro, curva S, medição, painel em Power BI).
-- [KAIRON Bots]({SITE}/bots): automação de atendimento no WhatsApp, planilhas, relatórios e documentos com IA para pequenas e médias empresas.
+- [KAIRON Obras]({SITE}/obras/): controle de prazo e custo para obras de médio porte no RJ e SP (cronograma físico-financeiro, curva S, medição, painel em Power BI).
+- [KAIRON Bots]({SITE}/bots/): automação de atendimento no WhatsApp, planilhas, relatórios e documentos com IA para pequenas e médias empresas.
+
+## Conteúdo
+
+- [Certidões exigidas em licitação de obras pela Lei 14.133]({SITE}/conteudo/certidoes-licitacao-lei-14133/): lista das certidões do art. 68, validade de cada uma (FGTS 30 dias, CNDT 180 dias, débitos federais 180 dias) e como evitar perder prazo.
 
 ## Perguntas frequentes
 
 - Fonte dos editais: PNCP, portal oficial da Lei 14.133/2021.
 - A KAIRON não participa da licitação pelo cliente; ela encontra e filtra os editais.
 - Cancelamento: responder qualquer boletim com a palavra cancelar.
+- O que é um radar de licitações: serviço que lê os portais de compras públicas e avisa a empresa só sobre os editais compatíveis. O da KAIRON custa R$ 97/mês, com 7 dias grátis, sem fidelidade.
+- Tamanho do mercado: R$ 1,137 trilhão em contratações homologadas no PNCP em 2025, R$ 275 bilhões com micro e pequenas empresas (Painel PNCP em Números, Ministério da Gestão).
 """
+
+ROBOS_IA = ["Googlebot", "Google-Extended", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "GPTBot", "ClaudeBot",
+            "Claude-User", "Claude-SearchBot", "PerplexityBot", "Perplexity-User", "Applebot", "Applebot-Extended",
+            "DuckAssistBot", "meta-externalagent", "Amazonbot", "MistralAI-User"]
+ROBOTS = ("User-agent: *\nAllow: /\n\n# Buscadores e assistentes de IA liberados de propósito\n"
+          + "".join(f"User-agent: {r}\nAllow: /\n" for r in ROBOS_IA)
+          + f"\nSitemap: {SITE}/sitemap.xml\n")
 
 SITEMAP = f"""<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>{SITE}/</loc><lastmod>{HOJE}</lastmod><priority>1.0</priority></url>
-  <url><loc>{SITE}/obras</loc><lastmod>{HOJE}</lastmod><priority>0.8</priority></url>
-  <url><loc>{SITE}/bots</loc><lastmod>{HOJE}</lastmod><priority>0.8</priority></url>
-  <url><loc>{SITE}/privacidade</loc><lastmod>{HOJE}</lastmod><priority>0.3</priority></url>
+  <url><loc>{SITE}/conteudo/certidoes-licitacao-lei-14133/</loc><lastmod>{HOJE}</lastmod><priority>0.7</priority></url>
+  <url><loc>{SITE}/obras/</loc><lastmod>{HOJE}</lastmod><priority>0.6</priority></url>
+  <url><loc>{SITE}/bots/</loc><lastmod>{HOJE}</lastmod><priority>0.6</priority></url>
+  <url><loc>{SITE}/privacidade/</loc><lastmod>{HOJE}</lastmod><priority>0.3</priority></url>
 </urlset>
 """
 
@@ -471,13 +571,22 @@ HEADERS = f"""/*
 """
 
 if __name__ == "__main__":
+    # URLs em pasta (/obras/) funcionam igual no GitHub Pages, na Porkbun e em qualquer servidor.
     arquivos = {
-        "index.html": home(), "obras.html": obras(), "bots.html": bots(),
-        "privacidade.html": privacidade(), "404.html": pagina_404(),
-        "escala.html": redirecionar("/escala", "/"), "black-friday.html": redirecionar("/black-friday", "/bots"),
-        "llms.txt": LLMS, "sitemap.xml": SITEMAP, "_headers": HEADERS,
+        "index.html": home(), "obras/index.html": obras(), "bots/index.html": bots(),
+        "privacidade/index.html": privacidade(), "404.html": pagina_404(),
+        "conteudo/certidoes-licitacao-lei-14133/index.html": certidoes(),
+        "escala/index.html": redirecionar("/escala/", "/"), "black-friday/index.html": redirecionar("/black-friday/", "/bots/"),
+        # endereços antigos com .html continuam funcionando
+        "obras.html": redirecionar("/obras.html", "/obras/"), "bots.html": redirecionar("/bots.html", "/bots/"),
+        "privacidade.html": redirecionar("/privacidade.html", "/privacidade/"),
+        "escala.html": redirecionar("/escala.html", "/"), "black-friday.html": redirecionar("/black-friday.html", "/bots/"),
+        "llms.txt": LLMS, "sitemap.xml": SITEMAP, "robots.txt": ROBOTS, "_headers": HEADERS,
+        f"{INDEXNOW_KEY}.txt": INDEXNOW_KEY,
         "assets/favicon.svg": FAVICON,
     }
     for nome, conteudo in arquivos.items():
-        (OUT / nome).write_text(conteudo, encoding="utf-8")
+        destino = OUT / nome
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_text(conteudo, encoding="utf-8")
     print("ok:", ", ".join(arquivos))

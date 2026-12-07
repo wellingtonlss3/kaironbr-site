@@ -5,11 +5,17 @@
 ## Serviços
 
 - [Radar de Licitações](https://kaironbr.com/): editais do PNCP filtrados para construtoras e empresas de engenharia, 2 boletins por dia, alerta de certidões, R$ 97/mês, 7 dias grátis, atendimento em todo o Brasil.
-- [KAIRON Obras](https://kaironbr.com/obras): controle de prazo e custo para obras de médio porte no RJ e SP (cronograma físico-financeiro, curva S, medição, painel em Power BI).
-- [KAIRON Bots](https://kaironbr.com/bots): automação de atendimento no WhatsApp, planilhas, relatórios e documentos com IA para pequenas e médias empresas.
+- [KAIRON Obras](https://kaironbr.com/obras/): controle de prazo e custo para obras de médio porte no RJ e SP (cronograma físico-financeiro, curva S, medição, painel em Power BI).
+- [KAIRON Bots](https://kaironbr.com/bots/): automação de atendimento no WhatsApp, planilhas, relatórios e documentos com IA para pequenas e médias empresas.
+
+## Conteúdo
+
+- [Certidões exigidas em licitação de obras pela Lei 14.133](https://kaironbr.com/conteudo/certidoes-licitacao-lei-14133/): lista das certidões do art. 68, validade de cada uma (FGTS 30 dias, CNDT 180 dias, débitos federais 180 dias) e como evitar perder prazo.
 
 ## Perguntas frequentes
 
 - Fonte dos editais: PNCP, portal oficial da Lei 14.133/2021.
 - A KAIRON não participa da licitação pelo cliente; ela encontra e filtra os editais.
 - Cancelamento: responder qualquer boletim com a palavra cancelar.
+- O que é um radar de licitações: serviço que lê os portais de compras públicas e avisa a empresa só sobre os editais compatíveis. O da KAIRON custa R$ 97/mês, com 7 dias grátis, sem fidelidade.
+- Tamanho do mercado: R$ 1,137 trilhão em contratações homologadas no PNCP em 2025, R$ 275 bilhões com micro e pequenas empresas (Painel PNCP em Números, Ministério da Gestão).

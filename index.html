@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radar de Licitações para construtoras | KAIRON</title>
@@ -15,6 +15,11 @@
 <meta property="og:title" content="Radar de Licitações para construtoras | KAIRON">
 <meta property="og:description" content="Editais de obras do PNCP filtrados pelo seu tipo de obra e região, duas vezes por dia no seu e-mail, com alerta de certidões. R$ 97 por mês, 7 dias grátis.">
 <meta property="og:url" content="https://kaironbr.com/">
+<meta property="og:image" content="https://kaironbr.com/assets/og-kairon.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="KAIRON Radar de Licitações: editais de obras do PNCP no seu e-mail">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/space-grotesk-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -98,10 +103,26 @@
    "mainEntity": [
     {
      "@type": "Question",
+     "name": "O que é um radar de licitações?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "É um serviço que lê os portais de compras públicas todos os dias e avisa a empresa só sobre os editais compatíveis com o que ela executa. No Radar da KAIRON, a fonte é o PNCP, o boletim chega por e-mail duas vezes por dia e a assinatura custa R$ 97 por mês, com 7 dias grátis."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Quanto o governo contrata por ano?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Em 2025, o PNCP registrou R$ 1,137 trilhão em contratações homologadas, em cerca de 1,05 milhão de processos, e R$ 275 bilhões ficaram com micro e pequenas empresas (Painel PNCP em Números, Ministério da Gestão). Obras e serviços de engenharia são uma parte relevante desse volume."
+     }
+    },
+    {
+     "@type": "Question",
      "name": "De onde vêm os editais?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Do Portal Nacional de Contratações Públicas (PNCP), o portal oficial criado pela Lei 14.133/2021 para centralizar as licitações da União, dos estados e dos municípios. Órgãos que ainda publicam só em diário oficial ou em portal próprio podem ficar de fora, e avisamos quando isso acontece no seu segmento."
+      "text": "Do Portal Nacional de Contratações Públicas (PNCP), o portal oficial criado pelo art. 174 da Lei 14.133/2021 para centralizar as licitações da União, dos estados e dos municípios. Órgãos que ainda publicam só em diário oficial ou em portal próprio podem ficar de fora, e avisamos quando isso acontece no seu segmento."
      }
     },
     {
@@ -125,7 +146,7 @@
      "name": "Como funciona o alerta de certidões?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Você informa as certidões que costuma apresentar na habilitação e as datas de validade. O Radar avisa antes do vencimento, para a empresa não perder uma disputa por documento vencido."
+      "text": "Você informa as certidões que costuma apresentar na habilitação e as datas de validade. O Radar avisa antes do vencimento, para a empresa não perder uma disputa por documento vencido. A certidão do FGTS, por exemplo, costuma valer 30 dias, e a CNDT, 180 dias. Veja o guia de certidões da Lei 14.133."
      }
     },
     {
@@ -163,7 +184,7 @@
 <header class="topo">
 <div class="wrap">
 <a class="marca" href="/"><svg aria-hidden="true" viewBox="0 0 22 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M2 2h18M2 26h18M4 2c0 7 14 8 14 12S4 19 4 26M18 2c0 7-14 8-14 12s14 5 14 12"/></svg>KAIRON</a>
-<nav class="nav" aria-label="Principal"><a href="/#radar" aria-current="page">Radar</a><a href="/#preco">Preço</a><a href="/obras">Obras</a><a href="/bots">Bots</a><a class="btn" data-acao href="/#teste">Testar 7 dias grátis</a></nav>
+<nav class="nav" aria-label="Principal"><a href="/#radar" aria-current="page">Radar</a><a href="/#preco">Preço</a><a href="/obras/">Obras</a><a href="/bots/">Bots</a><a class="btn" data-acao href="/#teste">Testar 7 dias grátis</a></nav>
 </div>
 </header>
 <main id="conteudo">
@@ -387,7 +408,7 @@
 <div class="form-lado">
 <h2 class="display-m" id="teste-t">Teste 7 dias, grátis.</h2>
 <p class="lead cinza">Preencha em um minuto. O pedido segue pelo WhatsApp e, no próximo dia útil, você recebe o primeiro boletim com os editais do seu perfil.</p>
-<p class="nota">Prefere conversar antes? <a href="https://wa.me/5521980050442">WhatsApp (21) 98005-0442</a> ou <a href="mailto:contato@kaironbr.com">contato@kaironbr.com</a>.</p>
+<p class="nota">Prefere conversar antes? <a data-ev="clique-whatsapp" href="https://wa.me/5521980050442">WhatsApp (21) 98005-0442</a> ou <a data-ev="clique-email" href="mailto:contato@kaironbr.com">contato@kaironbr.com</a>.</p>
 </div>
 <form class="form" id="form-teste" novalidate>
 <div class="campo"><label for="nome">Seu nome</label><input id="nome" type="text" autocomplete="name" maxlength="80" required></div>
@@ -406,9 +427,9 @@
 <div class="campo"><label for="whats">WhatsApp com DDD</label><input id="whats" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" required></div>
 <div class="campo"><label for="email">E-mail para receber o boletim</label><input id="email" type="email" autocomplete="email" maxlength="120" required></div>
 <div class="campo cheio"><label for="detalhe">Algo que devemos saber <small>(opcional)</small></label><input id="detalhe" type="text" maxlength="600" placeholder="Ex.: só obras acima de R$ 500 mil"></div>
-<label class="aceite" for="aceite"><input id="aceite" type="checkbox" required><span>Autorizo a KAIRON a usar estes dados para configurar o teste e falar comigo sobre ele. Veja a <a href="/privacidade">política de privacidade</a>.</span></label>
+<label class="aceite" for="aceite"><input id="aceite" type="checkbox" required><span>Autorizo a KAIRON a usar estes dados para configurar o teste e falar comigo sobre ele. Veja a <a href="/privacidade/">política de privacidade</a>.</span></label>
 <p class="erro" id="form-erro" role="alert" aria-live="assertive"></p>
-<div class="form-acoes"><button class="btn" data-acao type="submit">Testar 7 dias grátis</button><a class="sub" id="enviar-email" href="mailto:contato@kaironbr.com">Prefiro enviar por e-mail</a></div>
+<div class="form-acoes"><button class="btn" data-acao type="submit">Testar 7 dias grátis</button><a class="sub" id="enviar-email" data-ev="envio-email" href="mailto:contato@kaironbr.com">Prefiro enviar por e-mail</a></div>
 <p class="nota cheio" id="form-ok" hidden>Abrimos o WhatsApp com seu pedido pronto. É só tocar em enviar. Respondemos no mesmo dia útil.</p>
 </form>
 </div></section>
@@ -416,14 +437,14 @@
 <section class="secao" aria-labelledby="out-t"><div class="wrap">
 <div class="secao-cab"><h2 class="editorial" id="out-t">Ganhou a licitação? A KAIRON também cuida da obra e da rotina.</h2></div>
 <div class="frentes">
-<a class="frente" href="/obras"><h3>KAIRON Obras</h3><p>Controle de prazo e custo para obras de médio porte: cronograma físico-financeiro, curva S, medição e painel semanal com alertas.</p><span class="sub">Ver Obras</span></a>
-<a class="frente" href="/bots"><h3>KAIRON Bots</h3><p>Automação e IA para pequenas e médias empresas: atendimento no WhatsApp, relatórios que se atualizam sozinhos e agentes para rotinas internas.</p><span class="sub">Ver Bots</span></a>
+<a class="frente" href="/obras/"><h3>KAIRON Obras</h3><p>Controle de prazo e custo para obras de médio porte: cronograma físico-financeiro, curva S, medição e painel semanal com alertas.</p><span class="sub">Ver Obras</span></a>
+<a class="frente" href="/bots/"><h3>KAIRON Bots</h3><p>Automação e IA para pequenas e médias empresas: atendimento no WhatsApp, relatórios que se atualizam sozinhos e agentes para rotinas internas.</p><span class="sub">Ver Bots</span></a>
 </div>
 </div></section>
 
 <section class="secao" id="perguntas" aria-labelledby="faq-t"><div class="wrap">
 <div class="secao-cab"><h2 class="display-m" id="faq-t">Perguntas frequentes</h2></div>
-<div class="faq"><details><summary>De onde vêm os editais?</summary><p>Do Portal Nacional de Contratações Públicas (PNCP), o portal oficial criado pela Lei 14.133/2021 para centralizar as licitações da União, dos estados e dos municípios. Órgãos que ainda publicam só em diário oficial ou em portal próprio podem ficar de fora, e avisamos quando isso acontece no seu segmento.</p></details><details><summary>Qual a diferença para as plataformas grandes de licitação?</summary><p>As plataformas grandes entregam um buscador para a sua equipe operar. O Radar entrega a triagem pronta: um engenheiro configura os filtros pelo seu tipo de obra, região e porte, e você recebe só os editais que dá para disputar. Sem curso, sem login e sem contrato anual.</p></details><details><summary>Atende só construtoras?</summary><p>O Radar foi desenhado para obras e serviços de engenharia, onde a KAIRON tem experiência técnica. Fornecedores de outros segmentos podem testar os 7 dias e ver se o filtro funciona para o seu caso.</p></details><details><summary>Como funciona o alerta de certidões?</summary><p>Você informa as certidões que costuma apresentar na habilitação e as datas de validade. O Radar avisa antes do vencimento, para a empresa não perder uma disputa por documento vencido.</p></details><details><summary>Preciso instalar algum programa?</summary><p>Não. O boletim chega por e-mail duas vezes por dia, com o link oficial de cada edital.</p></details><details><summary>Como cancelo?</summary><p>Responda qualquer boletim com a palavra cancelar. Não há fidelidade nem multa.</p></details><details><summary>A KAIRON participa da licitação por mim?</summary><p>Não. O Radar encontra e filtra os editais. A decisão de participar, a proposta e a habilitação continuam com a sua empresa. Se quiser apoio na documentação, falamos à parte.</p></details></div>
+<div class="faq"><details><summary>O que é um radar de licitações?</summary><p>É um serviço que lê os portais de compras públicas todos os dias e avisa a empresa só sobre os editais compatíveis com o que ela executa. No Radar da KAIRON, a fonte é o PNCP, o boletim chega por e-mail duas vezes por dia e a assinatura custa R$ 97 por mês, com 7 dias grátis.</p></details><details><summary>Quanto o governo contrata por ano?</summary><p>Em 2025, o PNCP registrou R$ 1,137 trilhão em contratações homologadas, em cerca de 1,05 milhão de processos, e R$ 275 bilhões ficaram com micro e pequenas empresas (Painel PNCP em Números, Ministério da Gestão). Obras e serviços de engenharia são uma parte relevante desse volume.</p></details><details><summary>De onde vêm os editais?</summary><p>Do Portal Nacional de Contratações Públicas (PNCP), o portal oficial criado pelo art. 174 da Lei 14.133/2021 para centralizar as licitações da União, dos estados e dos municípios. Órgãos que ainda publicam só em diário oficial ou em portal próprio podem ficar de fora, e avisamos quando isso acontece no seu segmento.</p></details><details><summary>Qual a diferença para as plataformas grandes de licitação?</summary><p>As plataformas grandes entregam um buscador para a sua equipe operar. O Radar entrega a triagem pronta: um engenheiro configura os filtros pelo seu tipo de obra, região e porte, e você recebe só os editais que dá para disputar. Sem curso, sem login e sem contrato anual.</p></details><details><summary>Atende só construtoras?</summary><p>O Radar foi desenhado para obras e serviços de engenharia, onde a KAIRON tem experiência técnica. Fornecedores de outros segmentos podem testar os 7 dias e ver se o filtro funciona para o seu caso.</p></details><details><summary>Como funciona o alerta de certidões?</summary><p>Você informa as certidões que costuma apresentar na habilitação e as datas de validade. O Radar avisa antes do vencimento, para a empresa não perder uma disputa por documento vencido. A certidão do FGTS, por exemplo, costuma valer 30 dias, e a CNDT, 180 dias. Veja o <a href="/conteudo/certidoes-licitacao-lei-14133/">guia de certidões da Lei 14.133</a>.</p></details><details><summary>Preciso instalar algum programa?</summary><p>Não. O boletim chega por e-mail duas vezes por dia, com o link oficial de cada edital.</p></details><details><summary>Como cancelo?</summary><p>Responda qualquer boletim com a palavra cancelar. Não há fidelidade nem multa.</p></details><details><summary>A KAIRON participa da licitação por mim?</summary><p>Não. O Radar encontra e filtra os editais. A decisão de participar, a proposta e a habilitação continuam com a sua empresa. Se quiser apoio na documentação, falamos à parte.</p></details></div>
 </div></section>
 </main>
 <footer class="rodape">
@@ -432,9 +453,9 @@
 <a class="marca" href="/"><svg aria-hidden="true" viewBox="0 0 22 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M2 2h18M2 26h18M4 2c0 7 14 8 14 12S4 19 4 26M18 2c0 7-14 8-14 12s14 5 14 12"/></svg>KAIRON</a>
 <p class="nota">Radar de licitações, automação com IA e controle de obras. Rio de Janeiro e São Paulo, atendimento em todo o Brasil.</p>
 </div>
-<div><h4>Serviços</h4><ul><li><a href="/#radar">Radar de Licitações</a></li><li><a href="/obras">KAIRON Obras</a></li><li><a href="/bots">KAIRON Bots</a></li></ul></div>
-<div><h4>Contato</h4><ul><li><a href="https://wa.me/5521980050442">WhatsApp (21) 98005-0442</a></li><li><a href="mailto:contato@kaironbr.com">contato@kaironbr.com</a></li></ul></div>
-<div><h4>Empresa</h4><ul><li><a href="/#perguntas">Perguntas frequentes</a></li><li><a href="/privacidade">Privacidade</a></li></ul></div>
+<div><h2 class="rod-t">Serviços</h2><ul><li><a href="/#radar">Radar de Licitações</a></li><li><a href="/obras/">KAIRON Obras</a></li><li><a href="/bots/">KAIRON Bots</a></li></ul></div>
+<div><h2 class="rod-t">Contato</h2><ul><li><a data-ev="clique-whatsapp" href="https://wa.me/5521980050442">WhatsApp (21) 98005-0442</a></li><li><a data-ev="clique-email" href="mailto:contato@kaironbr.com">contato@kaironbr.com</a></li></ul></div>
+<div><h2 class="rod-t">Empresa</h2><ul><li><a href="/#perguntas">Perguntas frequentes</a></li><li><a href="/conteudo/certidoes-licitacao-lei-14133/">Certidões na Lei 14.133</a></li><li><a href="/privacidade/">Privacidade</a></li></ul></div>
 <div class="base nota"><span>KAIRON | Processos sob controle, no tempo certo.</span><span>Dados de licitações: Portal Nacional de Contratações Públicas (PNCP).</span></div>
 </div>
 </footer>

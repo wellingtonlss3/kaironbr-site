@@ -188,7 +188,7 @@ figure{margin:0}
 /* Rodapé */
 .rodape{border-top:1px solid var(--ink);padding:56px 0 40px}
 .rodape .wrap{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:40px}
-.rodape h4{margin:0 0 16px;font:400 14px/1 var(--machine);letter-spacing:.02em;text-transform:uppercase}
+.rodape h4,.rodape .rod-t{margin:0 0 16px;font:400 14px/1 var(--machine);letter-spacing:.02em;text-transform:uppercase}
 .rodape ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
 .rodape a{text-decoration:none}
 .rodape a:hover{text-decoration:underline}
@@ -234,3 +234,7 @@ figure{margin:0}
   .oferta div{padding:16px 8px 16px 0}
   .oferta div+div{padding-left:12px}
 }
+
+/* Celular: robô menor para a oferta e o botão aparecerem já na primeira tela */
+@media (max-width:767px){.robo{max-height:46svh}}
+@media (max-width:767px) and (orientation:landscape){.robo{max-height:70svh}}

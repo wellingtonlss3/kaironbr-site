@@ -75,3 +75,43 @@
       encodeURIComponent('Teste de 7 dias do Radar | ' + v('empresa')) + '&body=' + encodeURIComponent(mensagem());
   });
 })();
+
+// Proteção contra exibição do site dentro de outro (a hospedagem não aceita cabeçalho próprio).
+if (window.top !== window.self) { try { window.top.location = window.self.location.href; } catch (e) { document.documentElement.hidden = true; } }
+
+// Medição sem cookies e teste A/B. Só funciona se a página tiver <meta name="kairon-medicao">;
+// sem essa meta, nada sai do navegador. Envia: página, origem (UTM/referência), variante e eventos de clique.
+(function () {
+  var m = document.querySelector('meta[name="kairon-medicao"]');
+  if (!m) return;
+  var endpoint = m.content, site = m.getAttribute('data-site');
+  var variante = '';
+  var ab = document.querySelector('meta[name="kairon-ab"]');
+  if (ab) {
+    var chave = 'kairon-ab-' + ab.content;
+    try {
+      variante = localStorage.getItem(chave);
+      if (variante !== 'a' && variante !== 'b') { variante = Math.random() < 0.5 ? 'a' : 'b'; localStorage.setItem(chave, variante); }
+    } catch (e) { variante = 'a'; }
+    if (variante === 'b') {
+      var alvos = document.querySelectorAll(ab.getAttribute('data-sel'));
+      for (var i = 0; i < alvos.length; i++) alvos[i].textContent = ab.getAttribute('data-b');
+    }
+  }
+  function enviar(nome) {
+    var payload = { website: site, hostname: location.hostname, url: location.pathname + location.search,
+      referrer: document.referrer, language: navigator.language, title: document.title,
+      screen: screen.width + 'x' + screen.height };
+    if (nome) { payload.name = nome; }
+    if (variante) { payload.data = { teste: ab.content, variante: variante }; }
+    var corpo = JSON.stringify({ type: 'event', payload: payload });
+    try { fetch(endpoint, { method: 'POST', body: corpo, keepalive: true, headers: { 'Content-Type': 'application/json' } }); } catch (e) {}
+  }
+  enviar('');
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-ev]');
+    if (a) enviar(a.getAttribute('data-ev'));
+  }, true);
+  var f = document.getElementById('form-teste');
+  if (f) f.addEventListener('submit', function () { if (f.querySelector('#form-erro').textContent === '') enviar('envio-formulario'); });
+})();
